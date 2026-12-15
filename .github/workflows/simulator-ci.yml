@@ -4,30 +4,25 @@ on:
   workflow_dispatch:
 
 jobs:
-  ping:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "Actions runner active"
-
   simulator:
     name: Build & Test on iPhone Simulator (No Signing)
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 15
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Ensure XcodeGen is available
+      - name: Generate Xcode project
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then
-            brew install xcodegen
+            curl -fsSL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o "$RUNNER_TEMP/xcodegen.zip"
+            unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xg"
+            "$RUNNER_TEMP/xg/xcodegen/bin/xcodegen" generate
+          else
+            xcodegen generate
           fi
-          xcodegen --version
           xcodebuild -version
-
-      - name: Generate Xcode project
-        run: xcodegen generate
 
       - name: Compile for iOS Simulator (unsigned)
         run: |

@@ -11,7 +11,7 @@ on:
 jobs:
   testflight:
     name: Cloud Sign & Upload to TestFlight
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 25
 
     steps:
@@ -42,9 +42,12 @@ jobs:
       - name: Generate Xcode project
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then
-            brew install xcodegen
+            curl -fsSL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o "$RUNNER_TEMP/xcodegen.zip"
+            unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xg"
+            "$RUNNER_TEMP/xg/xcodegen/bin/xcodegen" generate
+          else
+            xcodegen generate
           fi
-          xcodegen generate
           xcodebuild -version
 
       - name: Install Signing Certificate & Provisioning Profile
