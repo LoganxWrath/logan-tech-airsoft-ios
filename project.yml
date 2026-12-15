@@ -45,6 +45,11 @@ targets:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+        "UISupportedInterfaceOrientations~ipad":
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         UILaunchScreen:
           UIColorName: ""
           UIImageName: ""
@@ -52,9 +57,9 @@ targets:
           - location
           - audio
         NSLocationWhenInUseUsageDescription: "Logan Tech Airsoft uses your GPS position to show you and your squad live on the tactical map."
+        NSLocationAlwaysUsageDescription: "Logan Tech Airsoft keeps updating your squad GPS position and SOS status while your iPhone screen is off in your pouch."
         NSLocationAlwaysAndWhenInUseUsageDescription: "Logan Tech Airsoft keeps updating your squad GPS position and SOS status while your iPhone screen is off in your pouch."
         NSMicrophoneUsageDescription: "Logan Tech Airsoft uses the microphone when you hold the PTT button to talk to your squad."
         NSMotionUsageDescription: "Logan Tech Airsoft uses motion and compass sensors for heading direction and fall/man-down safety alerts."
         NSBluetoothAlwaysUsageDescription: "Logan Tech Airsoft uses Bluetooth for tactical radar and LoRa accessories."
         NSLocalNetworkUsageDescription: "Logan Tech Airsoft uses the local network for squad tactical sync."
-        WKAppBoundDomains: []

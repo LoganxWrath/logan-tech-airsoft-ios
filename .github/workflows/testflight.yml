@@ -12,7 +12,7 @@ jobs:
   testflight:
     name: Cloud Sign & Upload to TestFlight
     runs-on: macos-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
@@ -24,9 +24,12 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_DIST_CERT_B64: ${{ secrets.IOS_DIST_CERT_B64 }}
+          IOS_DIST_KEY_PEM: ${{ secrets.IOS_DIST_KEY_PEM }}
+          IOS_PROFILE_B64: ${{ secrets.IOS_PROFILE_B64 }}
         run: |
           missing=0
-          for var in ASC_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID APPLE_TEAM_ID; do
+          for var in ASC_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID APPLE_TEAM_ID IOS_DIST_CERT_B64 IOS_DIST_KEY_PEM IOS_PROFILE_B64; do
             if [ -z "${!var}" ]; then
               echo "::error::Missing GitHub repository secret: $var"
               missing=1
@@ -36,53 +39,72 @@ jobs:
             exit 1
           fi
 
-      - name: Ensure XcodeGen is available
+      - name: Generate Xcode project
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then
             brew install xcodegen
           fi
           xcodegen generate
+          xcodebuild -version
 
-      - name: Prepare App Store Connect API Key & ExportOptions
+      - name: Install Signing Certificate & Provisioning Profile
         env:
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          IOS_DIST_CERT_B64: ${{ secrets.IOS_DIST_CERT_B64 }}
+          IOS_DIST_KEY_PEM: ${{ secrets.IOS_DIST_KEY_PEM }}
+          IOS_PROFILE_B64: ${{ secrets.IOS_PROFILE_B64 }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          mkdir -p "$RUNNER_TEMP/private_keys"
-          KEY_PATH="$RUNNER_TEMP/private_keys/AuthKey_${ASC_KEY_ID}.p8"
-          printf "%s\n" "$ASC_KEY_P8" > "$KEY_PATH"
-          chmod 600 "$KEY_PATH"
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          KEYCHAIN_PASS="$(uuidgen)"
+          P12_PASS="$(uuidgen)"
 
-          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-              <key>method</key>
-              <string>app-store-connect</string>
-              <key>destination</key>
-              <string>upload</string>
-              <key>signingStyle</key>
-              <string>automatic</string>
-              <key>teamID</key>
-              <string>${APPLE_TEAM_ID}</string>
-              <key>uploadSymbols</key>
-              <true/>
-              <key>manageAppVersionAndBuildNumber</key>
-              <false/>
-          </dict>
-          </plist>
-          EOF
+          echo "$IOS_DIST_CERT_B64" | base64 --decode > "$RUNNER_TEMP/dist.cer"
+          openssl x509 -inform DER -in "$RUNNER_TEMP/dist.cer" -out "$RUNNER_TEMP/dist.pem"
+          printf "%s\n" "$IOS_DIST_KEY_PEM" > "$RUNNER_TEMP/dist.key"
 
-      - name: Archive Signed iOS App in the Cloud
+          # Create macOS-compatible PKCS#12 bundle
+          openssl pkcs12 -export -legacy \
+            -out "$RUNNER_TEMP/dist.p12" \
+            -inkey "$RUNNER_TEMP/dist.key" \
+            -in "$RUNNER_TEMP/dist.pem" \
+            -passout "pass:${P12_PASS}" 2>/dev/null || \
+          openssl pkcs12 -export \
+            -out "$RUNNER_TEMP/dist.p12" \
+            -inkey "$RUNNER_TEMP/dist.key" \
+            -in "$RUNNER_TEMP/dist.pem" \
+            -passout "pass:${P12_PASS}"
+
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+
+          # Import Apple WWDR G3 intermediate CA so codesign has full trust chain
+          curl -fsSL https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer -o "$RUNNER_TEMP/AppleWWDRCAG3.cer"
+          security import "$RUNNER_TEMP/AppleWWDRCAG3.cer" -k "$KEYCHAIN_PATH" -A
+
+          security import "$RUNNER_TEMP/dist.p12" -P "$P12_PASS" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH" login.keychain-db
+
+          security find-identity -v -p codesigning "$KEYCHAIN_PATH"
+
+          # Install App Store Provisioning Profile
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          echo "$IOS_PROFILE_B64" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c "Print UUID" "$RUNNER_TEMP/profile.plist")
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c "Print Name" "$RUNNER_TEMP/profile.plist")
+          cp "$RUNNER_TEMP/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+
+          echo "PROFILE_UUID=${PROFILE_UUID}" >> "$GITHUB_ENV"
+          echo "PROFILE_NAME=${PROFILE_NAME}" >> "$GITHUB_ENV"
+          echo "Installed Profile: ${PROFILE_NAME} (${PROFILE_UUID})"
+
+      - name: Archive & Export Signed IPA
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           VER: ${{ inputs.marketing_version || '1.8.1' }}
         run: |
-          KEY_PATH="$RUNNER_TEMP/private_keys/AuthKey_${ASC_KEY_ID}.p8"
           BUILD_NUM=$(( 12 + ${{ github.run_number }} ))
 
           xcodebuild archive \
@@ -94,24 +116,63 @@ jobs:
             DEVELOPMENT_TEAM="${APPLE_TEAM_ID}" \
             MARKETING_VERSION="${VER}" \
             CURRENT_PROJECT_VERSION="${BUILD_NUM}" \
-            CODE_SIGN_STYLE=Automatic \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" \
-            -authenticationKeyID "${ASC_KEY_ID}" \
-            -authenticationKeyIssuerID "${ASC_ISSUER_ID}"
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="${PROFILE_UUID}"
 
-      - name: Sign & Upload directly to TestFlight
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-        run: |
-          KEY_PATH="$RUNNER_TEMP/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>method</key>
+              <string>app-store-connect</string>
+              <key>signingStyle</key>
+              <string>manual</string>
+              <key>teamID</key>
+              <string>${APPLE_TEAM_ID}</string>
+              <key>signingCertificate</key>
+              <string>Apple Distribution</string>
+              <key>provisioningProfiles</key>
+              <dict>
+                  <key>com.atisoft.airsofttac</key>
+                  <string>${PROFILE_UUID}</string>
+              </dict>
+              <key>uploadSymbols</key>
+              <true/>
+              <key>manageAppVersionAndBuildNumber</key>
+              <false/>
+          </dict>
+          </plist>
+          EOF
 
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/LoganTechAirsoft.xcarchive" \
             -exportPath "$RUNNER_TEMP/export" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" \
-            -authenticationKeyID "${ASC_KEY_ID}" \
-            -authenticationKeyIssuerID "${ASC_ISSUER_ID}"
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+
+          ls -lh "$RUNNER_TEMP/export"
+
+      - name: Upload Signed IPA to Apple TestFlight
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf "%s\n" "$ASC_KEY_P8" > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          chmod 600 "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+
+          IPA_FILE=$(ls "$RUNNER_TEMP/export/"*.ipa | head -n 1)
+          echo "Uploading $IPA_FILE to App Store Connect / TestFlight..."
+
+          xcrun altool --upload-app \
+            --type ios \
+            -f "$IPA_FILE" \
+            --apiKey "${ASC_KEY_ID}" \
+            --apiIssuer "${ASC_ISSUER_ID}"
+
+      - name: Cleanup Secrets from Runner
+        if: always()
+        run: |
+          rm -rf "$HOME/.appstoreconnect/private_keys" "$RUNNER_TEMP"/*.p12 "$RUNNER_TEMP"/*.key "$RUNNER_TEMP"/*.keychain-db || true

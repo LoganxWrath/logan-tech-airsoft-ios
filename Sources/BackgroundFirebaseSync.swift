@@ -287,9 +287,6 @@ final class BackgroundFirebaseSync {
         content.title = title
         content.body = body
         content.sound = .default
-        if #available(iOS 15.0, *) {
-            content.interruptionLevel = .timeSensitive
-        }
         let req = UNNotificationRequest(identifier: "lt_\(id)", content: content, trigger: nil)
         UNUserNotificationCenter.current().add(req, withCompletionHandler: nil)
     }
