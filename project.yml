@@ -8,8 +8,8 @@ options:
 
 settings:
   base:
-    MARKETING_VERSION: "1.9.0"
-    CURRENT_PROJECT_VERSION: "20"
+    MARKETING_VERSION: "1.9.1"
+    CURRENT_PROJECT_VERSION: "30"
     SWIFT_VERSION: "5.9"
     TARGETED_DEVICE_FAMILY: "1"
     INFOPLIST_KEY_CFBundleDisplayName: "Logan Airsoft"
@@ -52,9 +52,9 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        UILaunchScreen:
-          UIColorName: ""
-          UIImageName: ""
+        UILaunchScreen: {}
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
         UIBackgroundModes:
           - location
           - audio

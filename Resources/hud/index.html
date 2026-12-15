@@ -802,6 +802,7 @@
 
     /* Warnings are centred on the map, not across the side panel. */
     @media (orientation: landscape) {
+
       body:has(#sidePanel:not(.hidden)) #warnStack,
       body:has(#sidePanel:not(.hidden)) #safeZoneBanner {
         left: calc(50% - 111px) !important;
@@ -1010,9 +1011,13 @@
         <div class="sub-badges" id="subBadges">
           <div class="badge" id="timerBadge">⏱ 00:00</div>
           <div class="badge" id="btBadge" style="cursor:pointer;" onclick="openModal('op')"></div>
-          <div class="badge" id="loraBadge" style="border-color:#84cc16;color:#d9f99d;cursor:pointer;" onclick="openLoraModal()"></div>
-          <div class="badge" id="respawnBadge" data-adv style="border-color:#dc2626;color:#fecaca;background:rgba(69,10,10,0.92);cursor:pointer;" onclick="setStatus('ALIVE')"></div>
-          <div class="badge" id="medicBadge" style="border-color:#d97706;color:#fde68a;background:rgba(69,26,3,0.92);cursor:pointer;"></div>
+          <div class="badge" id="loraBadge" style="border-color:#84cc16;color:#d9f99d;cursor:pointer;"
+            onclick="openLoraModal()"></div>
+          <div class="badge" id="respawnBadge" data-adv
+            style="border-color:#dc2626;color:#fecaca;background:rgba(69,10,10,0.92);cursor:pointer;"
+            onclick="setStatus('ALIVE')"></div>
+          <div class="badge" id="medicBadge"
+            style="border-color:#d97706;color:#fde68a;background:rgba(69,26,3,0.92);cursor:pointer;"></div>
           <div class="badge" id="bloodhoundBadge" style="border-color:#38bdf8;color:#7dd3fc;cursor:pointer;"
             onclick="setBloodhound(null)"></div>
           <div class="badge" id="rulerBadge" style="border-color:#f59e0b;color:#fde68a;cursor:pointer;"
@@ -1033,34 +1038,51 @@
       <div id="toast"></div>
 
       <!-- #4 Safe Zone Safety Banner -->
-      <div id="safeZoneBanner" style="display:none;position:fixed;top:var(--below-top, 52px);left:50%;transform:translateX(-50%);z-index:1200;background:rgba(20,83,45,0.94);border:2px solid #84cc16;color:#fff;padding:7px 16px;font-weight:900;font-size:12px;letter-spacing:0.8px;">
+      <div id="safeZoneBanner"
+        style="display:none;position:fixed;top:var(--below-top, 52px);left:50%;transform:translateX(-50%);z-index:1200;background:rgba(20,83,45,0.94);border:2px solid #84cc16;color:#fff;padding:7px 16px;font-weight:900;font-size:12px;letter-spacing:0.8px;">
         ⚠ SAFE ZONE — REMOVE MAG • WEAPON ON SAFE
       </div>
 
       <!-- #5 Combat Lock 4-Quadrant Screen -->
-      <div id="combatLockOverlay" style="display:none;position:fixed;inset:0;z-index:3000;background:rgba(8,11,7,0.96);padding:12px;flex-direction:column;gap:10px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;color:#c8844a;font-weight:900;font-size:12px;">
+      <div id="combatLockOverlay"
+        style="display:none;position:fixed;inset:0;z-index:3000;background:rgba(8,11,7,0.96);padding:12px;flex-direction:column;gap:10px;">
+        <div
+          style="display:flex;justify-content:space-between;align-items:center;color:#c8844a;font-weight:900;font-size:12px;">
           <span id="lockHeader">🔒 COMBAT LOCK</span>
           <span id="lockRespawn" style="color:#fecaca;"></span>
         </div>
         <div style="display:flex;flex:1;gap:10px;">
-          <button onclick="sendContact()" style="flex:1;background:#3b1111;border:2px solid #dc2626;color:#fecaca;font-family:inherit;font-size:20px;font-weight:900;cursor:pointer;">▲ CONTACT</button>
-          <button id="lockHitBtn" onclick="setStatus(selfState.status==='HIT'?'ALIVE':'HIT')" style="flex:1;background:#1f2a18;border:2px solid #84cc16;color:#e2d5b5;font-family:inherit;font-size:20px;font-weight:900;cursor:pointer;">✕ HIT / KIA</button>
+          <button onclick="sendContact()"
+            style="flex:1;background:#3b1111;border:2px solid #dc2626;color:#fecaca;font-family:inherit;font-size:20px;font-weight:900;cursor:pointer;">▲
+            CONTACT</button>
+          <button id="lockHitBtn" onclick="setStatus(selfState.status==='HIT'?'ALIVE':'HIT')"
+            style="flex:1;background:#1f2a18;border:2px solid #84cc16;color:#e2d5b5;font-family:inherit;font-size:20px;font-weight:900;cursor:pointer;">✕
+            HIT / KIA</button>
         </div>
         <div style="display:flex;flex:1;gap:10px;">
-          <button onclick="sendPing('REGROUP')" style="flex:1;background:#283320;border:2px solid #4a5c3b;color:#d9f99d;font-family:inherit;font-size:20px;font-weight:900;cursor:pointer;">◎ REGROUP</button>
-          <button onmousedown="startAlertHold()" onmouseup="cancelAlertHold()" onmouseleave="cancelAlertHold()" ontouchstart="startAlertHold(event)" ontouchend="cancelAlertHold()" style="flex:1;background:#6b240c;border:2px solid #ea580c;color:#ffedd5;font-family:inherit;font-size:20px;font-weight:900;cursor:pointer;">⚡ ALERT<div style="font-size:10px;opacity:0.8;">HOLD TO BROADCAST</div></button>
+          <button onclick="sendPing('REGROUP')"
+            style="flex:1;background:#283320;border:2px solid #4a5c3b;color:#d9f99d;font-family:inherit;font-size:20px;font-weight:900;cursor:pointer;">◎
+            REGROUP</button>
+          <button onmousedown="startAlertHold()" onmouseup="cancelAlertHold()" onmouseleave="cancelAlertHold()"
+            ontouchstart="startAlertHold(event)" ontouchend="cancelAlertHold()"
+            style="flex:1;background:#6b240c;border:2px solid #ea580c;color:#ffedd5;font-family:inherit;font-size:20px;font-weight:900;cursor:pointer;">⚡
+            ALERT<div style="font-size:10px;opacity:0.8;">HOLD TO BROADCAST</div></button>
         </div>
         <button class="mil-btn sos-hold" id="btnSosLock" style="flex:none;height:44px;">🆘 HOLD 3s • REAL SOS</button>
-        <button onmousedown="startUnlockHold()" onmouseup="cancelUnlockHold()" onmouseleave="cancelUnlockHold()" ontouchstart="startUnlockHold(event)" ontouchend="cancelUnlockHold()" style="height:44px;background:#111610;border:1.5px solid #c8844a;color:#c8844a;font-family:inherit;font-size:12px;font-weight:900;letter-spacing:1px;cursor:pointer;">🔓 HOLD TO UNLOCK MAP</button>
+        <button onmousedown="startUnlockHold()" onmouseup="cancelUnlockHold()" onmouseleave="cancelUnlockHold()"
+          ontouchstart="startUnlockHold(event)" ontouchend="cancelUnlockHold()"
+          style="height:44px;background:#111610;border:1.5px solid #c8844a;color:#c8844a;font-family:inherit;font-size:12px;font-weight:900;letter-spacing:1px;cursor:pointer;">🔓
+          HOLD TO UNLOCK MAP</button>
       </div>
 
       <!-- Friendly fire + real emergency (above the combat lock) -->
       <div id="warnStack">
         <div id="orderBanner" class="order-banner"><span></span><button class="chip">OK</button></div>
         <div id="myOrderBanner" class="order-banner"></div>
-        <div id="summaryBanner" class="order-banner"><span></span><button class="chip" onclick="closeSummary()">CLOSE</button></div>
-        <div id="permTip" class="order-banner" style="max-width:520px;"><span></span><button class="chip">OK</button></div>
+        <div id="summaryBanner" class="order-banner"><span></span><button class="chip"
+            onclick="closeSummary()">CLOSE</button></div>
+        <div id="permTip" class="order-banner" style="max-width:520px;"><span></span><button class="chip">OK</button>
+        </div>
         <div id="ffWarning" onclick="this.style.display='none'"></div>
         <div id="sosBanner">
           <div id="sosTitle"></div>
@@ -1086,7 +1108,9 @@
       </div>
 
       <!-- #5 NVG Red Stealth Filter -->
-      <div id="nvgOverlay" style="display:none;position:fixed;inset:0;z-index:9000;pointer-events:none;background:rgba(95,0,0,0.48);"></div>
+      <div id="nvgOverlay"
+        style="display:none;position:fixed;inset:0;z-index:9000;pointer-events:none;background:rgba(95,0,0,0.48);">
+      </div>
 
       <div class="bottom-bar">
         <div class="tools">
@@ -1188,7 +1212,8 @@
           <div data-adv>
             <div class="sec-lbl">BT PROXIMITY SENSOR</div>
             <div class="sp-row">
-              <button class="chip" style="flex:1" id="btnBtCalib" onclick="calibrateBtSquad()">IGNORE SQUAD (&lt;10M)</button>
+              <button class="chip" style="flex:1" id="btnBtCalib" onclick="calibrateBtSquad()">IGNORE SQUAD
+                (&lt;10M)</button>
               <button class="chip" id="btnBtReset" onclick="clearBtIgnored()">RESET</button>
             </div>
             <div id="btIgnoredInfo" style="font-size:10px;color:#8C9484;margin-top:4px;"></div>
@@ -1267,7 +1292,8 @@
           <div style="display:flex;flex-direction:column;gap:6px;">
             <div class="sec-lbl" id="careerTitle">CAREER PROFILE</div>
             <div class="sp-row" id="careerBoxes"></div>
-            <button class="chip" style="width:100%;min-height:38px;border-color:var(--bronze);background:var(--olive);" onclick="saveMatchToCareer()">💾 SAVE MATCH TO HISTORY</button>
+            <button class="chip" style="width:100%;min-height:38px;border-color:var(--bronze);background:var(--olive);"
+              onclick="saveMatchToCareer()">💾 SAVE MATCH TO HISTORY</button>
             <div class="sec-lbl">RECENT MATCHES</div>
             <div id="careerHistoryBody"></div>
           </div>
@@ -1275,7 +1301,8 @@
             <div class="sec-lbl">ROOM K/D RANKING</div>
             <div id="statsRankingBody"></div>
             <!-- Kills and deaths are only drawn on the map in this summary, not during the game. -->
-            <button class="chip" style="width:100%;min-height:40px;margin-top:4px;" onclick="openSummary()">📊 MATCH SUMMARY</button>
+            <button class="chip" style="width:100%;min-height:40px;margin-top:4px;" onclick="openSummary()">📊 MATCH
+              SUMMARY</button>
           </div>
         </div>
       </div>
@@ -1285,7 +1312,8 @@
         <div class="sec-lbl">🍎 IPHONE TESTFLIGHT — INVITE TEAMMATE</div>
         <div id="iosInviteHelp" style="font-size:11px;color:#E2D5B5;line-height:1.45;"></div>
         <input class="mil-in" id="inIosName" placeholder="NAME / CALLSIGN" />
-        <input class="mil-in" id="inIosEmail" type="email" placeholder="APPLE ID EMAIL (e.g. name@icloud.com)" style="text-transform:none;" />
+        <input class="mil-in" id="inIosEmail" type="email" placeholder="APPLE ID EMAIL (e.g. name@icloud.com)"
+          style="text-transform:none;" />
         <button class="mil-btn" style="min-height:42px;" onclick="submitIosTesterEmail()">🍎 JOIN IPHONE TEST</button>
         <div id="iosInviteStatus" style="font-size:11px;color:#84CC16;min-height:16px;"></div>
       </div>
@@ -1353,7 +1381,8 @@
           <button class="chip" onclick="dropAtPending('zone','OBJECTIVE_ZONE')">OBJECTIVE ZONE</button>
         </div>
       </div>
-      <button class="chip" style="background:#5c1515;border-color:#dc2626;width:100%" onclick="clearAllMarkings()">🗑 DELETE ALL MARKINGS</button>
+      <button class="chip" style="background:#5c1515;border-color:#dc2626;width:100%" onclick="clearAllMarkings()">🗑
+        DELETE ALL MARKINGS</button>
       <button class="chip" style="width:100%" onclick="closeMapModal()">CLOSE</button>
     </div>
   </div>
@@ -2142,9 +2171,10 @@
 
     // ================= LEAFLET MAP =================
     const map = L.map('map', { zoomControl: false }).setView([38.736946, -9.142685], 17);
+    const useLocalTileProxy = location.protocol === 'http:' && location.hostname === '127.0.0.1';
     const tileLayers = [
-      { name: 'SATELLITE', layer: L.tileLayer('/tiles/sat/{z}/{x}/{y}', { maxZoom: 19 }) },
-      { name: 'TERRAIN', layer: L.tileLayer('/tiles/topo/{z}/{x}/{y}', { maxZoom: 17 }) },
+      { name: 'SATELLITE', layer: L.tileLayer(useLocalTileProxy ? '/tiles/sat/{z}/{x}/{y}' : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }) },
+      { name: 'TERRAIN', layer: L.tileLayer(useLocalTileProxy ? '/tiles/topo/{z}/{x}/{y}' : 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17 }) },
       { name: 'STREETS', layer: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }) },
       // Dark map for night games: the street map with its colours inverted (free, no key)
       { name: 'DARK', layer: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'tiles-dark' }) }
@@ -2166,10 +2196,12 @@
       return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     }
     function addCountdown(p, now) {
-      const marker = L.marker([p.lat, p.lng], { interactive: false, keyboard: false, icon: L.divIcon({
-        className: '', iconSize: [44, 16], iconAnchor: [22, -9],
-        html: `<div style="color:#fff;font:700 12px/16px monospace;text-align:center;text-shadow:0 0 3px #000,0 0 3px #000;">${clockText(p.expiresAtMs - now)}</div>`
-      }) }).addTo(overlayGroup);
+      const marker = L.marker([p.lat, p.lng], {
+        interactive: false, keyboard: false, icon: L.divIcon({
+          className: '', iconSize: [44, 16], iconAnchor: [22, -9],
+          html: `<div style="color:#fff;font:700 12px/16px monospace;text-align:center;text-shadow:0 0 3px #000,0 0 3px #000;">${clockText(p.expiresAtMs - now)}</div>`
+        })
+      }).addTo(overlayGroup);
       pingCountdowns.push({ marker, expiresAtMs: p.expiresAtMs });
     }
     function tickCountdowns() {
@@ -2493,34 +2525,34 @@
     }
 
     function onGpsFix(pos) {
-          selfState.lat = pos.coords.latitude;
-          selfState.lng = pos.coords.longitude;
-          selfState.accuracyMeters = pos.coords.accuracy || 5;
-          // The GPS course only stands in while the phone gives no compass.
-          if (!compassSeen) {
-            headingKnownAt = 0;
-            if (pos.coords.heading !== null && !Number.isNaN(pos.coords.heading) && (pos.coords.speed ?? 0) > 0.5) {
-              selfState.headingDeg = pos.coords.heading;
-              headingKnownAt = Date.now();
-            }
-          }
-          selfState.lastUpdatedMs = Date.now();
-          gpsProblem = null;
-          updateGpsWarning();
-          if (!autoCentered) {
-            autoCentered = true;
-            map.setView([selfState.lat, selfState.lng], 18);
-            maybeShowIosTip();
-          }
-          pushSelf();
-          renderUI();
+      selfState.lat = pos.coords.latitude;
+      selfState.lng = pos.coords.longitude;
+      selfState.accuracyMeters = pos.coords.accuracy || 5;
+      // The GPS course only stands in while the phone gives no compass.
+      if (!compassSeen) {
+        headingKnownAt = 0;
+        if (pos.coords.heading !== null && !Number.isNaN(pos.coords.heading) && (pos.coords.speed ?? 0) > 0.5) {
+          selfState.headingDeg = pos.coords.heading;
+          headingKnownAt = Date.now();
+        }
+      }
+      selfState.lastUpdatedMs = Date.now();
+      gpsProblem = null;
+      updateGpsWarning();
+      if (!autoCentered) {
+        autoCentered = true;
+        map.setView([selfState.lat, selfState.lng], 18);
+        maybeShowIosTip();
+      }
+      pushSelf();
+      renderUI();
     }
 
     function onGpsError(err) {
-          // Code 1 is "permission denied"; the others mean no signal yet.
-          gpsProblem = err.code === 1 ? 'denied' : 'waiting';
-          gpsSearching = false;
-          updateGpsWarning();
+      // Code 1 is "permission denied"; the others mean no signal yet.
+      gpsProblem = err.code === 1 ? 'denied' : 'waiting';
+      gpsSearching = false;
+      updateGpsWarning();
     }
 
     function runGpsAction() {
@@ -2746,7 +2778,7 @@
 
     // Keep screen awake on iPhone Safari / PWA (Wake Lock API)
     if ('wakeLock' in navigator) {
-      const reqWake = () => navigator.wakeLock.request('screen').catch(() => {});
+      const reqWake = () => navigator.wakeLock.request('screen').catch(() => { });
       reqWake();
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reqWake(); });
     }
@@ -3370,14 +3402,14 @@
 
     // ================= CONFIG MODAL =================
     function openModal(tab) {
-          document.getElementById('inCallsign').value = cfg.callsign;
-          document.getElementById('inRoom').value = cfg.roomCode;
-          document.getElementById('inFbUrl').value = cfg.fbUrl;
-          pickTeam(cfg.team);
-          switchTab(tab);
-          renderFields();
-          document.getElementById('cfgModal').classList.add('open');
-        }
+      document.getElementById('inCallsign').value = cfg.callsign;
+      document.getElementById('inRoom').value = cfg.roomCode;
+      document.getElementById('inFbUrl').value = cfg.fbUrl;
+      pickTeam(cfg.team);
+      switchTab(tab);
+      renderFields();
+      document.getElementById('cfgModal').classList.add('open');
+    }
     function closeModal() { document.getElementById('cfgModal').classList.remove('open'); }
     function switchTab(t) {
           ['op', 'squad', 'stats', 'iphone'].forEach(x => {
@@ -3385,67 +3417,67 @@
           });
         }
     function pickTeam(t) {
-          cfg.team = t;
-          ['ALPHA', 'BRAVO', 'CHARLIE'].forEach(x => {
-            document.getElementById('tm' + x).style.borderColor = x === t ? '#C8844A' : '#4A5C3B';
-          });
-        }
+      cfg.team = t;
+      ['ALPHA', 'BRAVO', 'CHARLIE'].forEach(x => {
+        document.getElementById('tm' + x).style.borderColor = x === t ? '#C8844A' : '#4A5C3B';
+      });
+    }
     function saveConfig() {
-          cfg.callsign = document.getElementById('inCallsign').value.trim().toUpperCase() || 'GHOST';
-          cfg.roomCode = cleanTeam(document.getElementById('inRoom').value.trim()) || 'ALFA-42';
-          cfg.fbUrl = document.getElementById('inFbUrl').value.trim().replace(/\/+$/, '') || DEFAULT_FB;
-          localStorage.setItem('lt_callsign', cfg.callsign);
-          localStorage.setItem('lt_room', cfg.roomCode);
-          localStorage.setItem('lt_team', cfg.team);
-          localStorage.setItem('lt_fb', cfg.fbUrl);
-          selfState.callsign = cfg.callsign;
-          selfState.team = cfg.team;
-          carrySosIntoRoom();
-          pushSelf();
-          pollRoom();
-          closeModal();
-          showToast(tr('ROOM %s ACTIVE', cfg.roomCode));
-          renderUI();
-        }
+      cfg.callsign = document.getElementById('inCallsign').value.trim().toUpperCase() || 'GHOST';
+      cfg.roomCode = cleanTeam(document.getElementById('inRoom').value.trim()) || 'ALFA-42';
+      cfg.fbUrl = document.getElementById('inFbUrl').value.trim().replace(/\/+$/, '') || DEFAULT_FB;
+      localStorage.setItem('lt_callsign', cfg.callsign);
+      localStorage.setItem('lt_room', cfg.roomCode);
+      localStorage.setItem('lt_team', cfg.team);
+      localStorage.setItem('lt_fb', cfg.fbUrl);
+      selfState.callsign = cfg.callsign;
+      selfState.team = cfg.team;
+      carrySosIntoRoom();
+      pushSelf();
+      pollRoom();
+      closeModal();
+      showToast(tr('ROOM %s ACTIVE', cfg.roomCode));
+      renderUI();
+    }
 
     function togglePanel(hide) {
-          document.getElementById('sidePanel').classList.toggle('hidden', hide);
-          document.getElementById('btnShowHud').style.display = hide ? 'inline-block' : 'none';
-        }
+      document.getElementById('sidePanel').classList.toggle('hidden', hide);
+      document.getElementById('btnShowHud').style.display = hide ? 'inline-block' : 'none';
+    }
 
     function showToast(msg) {
-          const el = document.getElementById('toast');
-          el.textContent = msg;
-          el.classList.add('show');
-          clearTimeout(el._t);
-          el._t = setTimeout(() => el.classList.remove('show'), 2200);
-        }
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
 
     function updateTimerBadge() {
-          tickCountdowns();
-          const el = document.getElementById('timerBadge');
-          const ends = roomData.meta?.matchEndsAtMs || 0;
-          const rem = Math.max(0, Math.floor((ends - Date.now()) / 1000));
-          if (rem > 0) {
-            el.textContent = `⏱ ${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
-            el.classList.add('show');
-          } else {
-            el.classList.remove('show');
-          }
-          // #3 KIA Respawn countdown
-          const rb = document.getElementById('respawnBadge');
-          const lr = document.getElementById('lockRespawn');
-          if (selfState.status === 'HIT') {
-            const rRem = Math.max(0, Math.floor((respawnEndsAtMs - Date.now()) / 1000));
-            const txt = rRem > 0 ? tr('💀 KIA • RESPAWN %s [REVIVE]', `${String(Math.floor(rRem / 60)).padStart(2, '0')}:${String(rRem % 60).padStart(2, '0')}`) : tr('💀 RESPAWN READY [REVIVE]');
-            rb.textContent = txt;
-            rb.classList.add('show');
-            if (lr) lr.textContent = txt;
-          } else {
-            rb.classList.remove('show');
-            if (lr) lr.textContent = '';
-          }
-        }
+      tickCountdowns();
+      const el = document.getElementById('timerBadge');
+      const ends = roomData.meta?.matchEndsAtMs || 0;
+      const rem = Math.max(0, Math.floor((ends - Date.now()) / 1000));
+      if (rem > 0) {
+        el.textContent = `⏱ ${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
+        el.classList.add('show');
+      } else {
+        el.classList.remove('show');
+      }
+      // #3 KIA Respawn countdown
+      const rb = document.getElementById('respawnBadge');
+      const lr = document.getElementById('lockRespawn');
+      if (selfState.status === 'HIT') {
+        const rRem = Math.max(0, Math.floor((respawnEndsAtMs - Date.now()) / 1000));
+        const txt = rRem > 0 ? tr('💀 KIA • RESPAWN %s [REVIVE]', `${String(Math.floor(rRem / 60)).padStart(2, '0')}:${String(rRem % 60).padStart(2, '0')}`) : tr('💀 RESPAWN READY [REVIVE]');
+        rb.textContent = txt;
+        rb.classList.add('show');
+        if (lr) lr.textContent = txt;
+      } else {
+        rb.classList.remove('show');
+        if (lr) lr.textContent = '';
+      }
+    }
 
     function gpsHelpText() {
       const ua = navigator.userAgent;
@@ -3491,267 +3523,267 @@
     }
 
     function renderUI() {
-          updateGpsWarning();
-          renderExtras();
-          const players = Object.values(roomData.players);
-          document.getElementById('roomTitle').textContent = `${cfg.callsign}  •  [ ${cfg.roomCode} ]  •  ${cfg.team}`;
-          document.getElementById('btnSquad').textContent = tr('SQUAD [%s]', players.length);
-          document.getElementById('kVal').textContent = `K:${String(selfState.kills).padStart(2, '0')}`;
-          document.getElementById('dVal').textContent = `D:${String(selfState.deaths).padStart(2, '0')}`;
+      updateGpsWarning();
+      renderExtras();
+      const players = Object.values(roomData.players);
+      document.getElementById('roomTitle').textContent = `${cfg.callsign}  •  [ ${cfg.roomCode} ]  •  ${cfg.team}`;
+      document.getElementById('btnSquad').textContent = tr('SQUAD [%s]', players.length);
+      document.getElementById('kVal').textContent = `K:${String(selfState.kills).padStart(2, '0')}`;
+      document.getElementById('dVal').textContent = `D:${String(selfState.deaths).padStart(2, '0')}`;
 
-          const stCol = selfState.status === 'HIT' ? '#DC2626' : selfState.status === 'MEDIC' ? '#D97706' : '#84CC16';
-          document.getElementById('scoreBox').style.borderColor = stCol;
-          document.getElementById('btnHit').classList.toggle('active', selfState.status === 'HIT');
-          document.getElementById('btnAlive').className = 'seg-btn' + (selfState.status === 'ALIVE' ? ' active-alive' : '');
-          document.getElementById('btnMedic').className = 'seg-btn' + (selfState.status === 'MEDIC' ? ' active-medic' : '');
+      const stCol = selfState.status === 'HIT' ? '#DC2626' : selfState.status === 'MEDIC' ? '#D97706' : '#84CC16';
+      document.getElementById('scoreBox').style.borderColor = stCol;
+      document.getElementById('btnHit').classList.toggle('active', selfState.status === 'HIT');
+      document.getElementById('btnAlive').className = 'seg-btn' + (selfState.status === 'ALIVE' ? ' active-alive' : '');
+      document.getElementById('btnMedic').className = 'seg-btn' + (selfState.status === 'MEDIC' ? ' active-medic' : '');
 
-          // Update Combat Lock header & HIT button
-          const lh = document.getElementById('lockHeader');
-          if (lh) lh.textContent = tr('🔒 COMBAT LOCK // %s • K:%s D:%s', cfg.callsign, selfState.kills, selfState.deaths);
-          const lhb = document.getElementById('lockHitBtn');
-          if (lhb) {
-            const isHit = selfState.status === 'HIT';
-            lhb.textContent = tr(isHit ? '● REVIVE' : '✕ HIT / KIA');
-            lhb.style.background = isHit ? '#dc2626' : '#1f2a18';
-            lhb.style.color = isHit ? '#000' : '#e2d5b5';
-          }
+      // Update Combat Lock header & HIT button
+      const lh = document.getElementById('lockHeader');
+      if (lh) lh.textContent = tr('🔒 COMBAT LOCK // %s • K:%s D:%s', cfg.callsign, selfState.kills, selfState.deaths);
+      const lhb = document.getElementById('lockHitBtn');
+      if (lhb) {
+        const isHit = selfState.status === 'HIT';
+        lhb.textContent = tr(isHit ? '● REVIVE' : '✕ HIT / KIA');
+        lhb.style.background = isHit ? '#dc2626' : '#1f2a18';
+        lhb.style.color = isHit ? '#000' : '#e2d5b5';
+      }
 
-          // #4 Safe Zone safety check
-          const inSafe = (selfState.lat || selfState.lng) && Object.values(roomData.zones || {}).some(z =>
-            z.type === 'SAFE_ZONE' && distMeters(selfState.lat, selfState.lng, z.lat, z.lng) <= Math.max(z.radiusMeters || 25, 20)
-          );
-          document.getElementById('safeZoneBanner').style.display = (inSafe && !combatLockOn) ? 'block' : 'none';
+      // #4 Safe Zone safety check
+      const inSafe = (selfState.lat || selfState.lng) && Object.values(roomData.zones || {}).some(z =>
+        z.type === 'SAFE_ZONE' && distMeters(selfState.lat, selfState.lng, z.lat, z.lng) <= Math.max(z.radiusMeters || 25, 20)
+      );
+      document.getElementById('safeZoneBanner').style.display = (inSafe && !combatLockOn) ? 'block' : 'none';
 
-          // #3 Nearest Medic quick-track badge
-          const medP = players.find(p => p.id !== selfState.id && p.status === 'MEDIC' && (p.lat || p.lng));
-          const mb = document.getElementById('medicBadge');
-          if (medP) {
-            const md = (selfState.lat || selfState.lng) ? ` (${Math.round(distMeters(selfState.lat, selfState.lng, medP.lat, medP.lng))}m)` : '';
-            mb.textContent = tr('✚ MEDIC: %s • 🎯 TRACK', `${medP.callsign}${md}`);
-            mb.onclick = () => setBloodhound(medP.id);
-            mb.classList.add('show');
-          } else {
-            mb.classList.remove('show');
-          }
+      // #3 Nearest Medic quick-track badge
+      const medP = players.find(p => p.id !== selfState.id && p.status === 'MEDIC' && (p.lat || p.lng));
+      const mb = document.getElementById('medicBadge');
+      if (medP) {
+        const md = (selfState.lat || selfState.lng) ? ` (${Math.round(distMeters(selfState.lat, selfState.lng, medP.lat, medP.lng))}m)` : '';
+        mb.textContent = tr('✚ MEDIC: %s • 🎯 TRACK', `${medP.callsign}${md}`);
+        mb.onclick = () => setBloodhound(medP.id);
+        mb.classList.add('show');
+      } else {
+        mb.classList.remove('show');
+      }
 
-          // Map Overlays
-          overlayGroup.clearLayers();
-          pingCountdowns = [];
-          const now = Date.now();
-          const zColors = { SAFE_ZONE: '#22c55e', RESPAWN_ALPHA: '#38bdf8', RESPAWN_BRAVO: '#f59e0b', OBJECTIVE_ZONE: '#dc2626' };
+      // Map Overlays
+      overlayGroup.clearLayers();
+      pingCountdowns = [];
+      const now = Date.now();
+      const zColors = { SAFE_ZONE: '#22c55e', RESPAWN_ALPHA: '#38bdf8', RESPAWN_BRAVO: '#f59e0b', OBJECTIVE_ZONE: '#dc2626' };
 
-          // #3 ATAK Tactical Grid (GRG 4x4 Sectors A1..D4)
-          if (gridCenter) {
-            const cellM = 100, half = 200;
-            const cosLat = Math.max(0.01, Math.cos(gridCenter.lat * Math.PI / 180));
-            const ptAt = (e, n) => [gridCenter.lat + n / 111320, gridCenter.lng + e / (111320 * cosLat)];
-            for (let i = 0; i <= 4; i++) {
-              const off = -half + i * cellM;
-              L.polyline([ptAt(off, -half), ptAt(off, half)], { color: '#C8844A', weight: (i === 0 || i === 4) ? 2.2 : 1.3, opacity: 0.65 }).addTo(overlayGroup);
-              L.polyline([ptAt(-half, off), ptAt(half, off)], { color: '#C8844A', weight: (i === 0 || i === 4) ? 2.2 : 1.3, opacity: 0.65 }).addTo(overlayGroup);
-            }
-            const rows = ['A', 'B', 'C', 'D'];
-            for (let r = 0; r < 4; r++) {
-              for (let c = 0; c < 4; c++) {
-                const lbl = rows[r] + (c + 1);
-                L.marker(ptAt(-half + (c + 0.5) * cellM, half - (r + 0.5) * cellM), {
-                  interactive: false,
-                  icon: L.divIcon({ className: '', html: `<div style="background:rgba(10,13,9,0.55);color:#E2D5B5;font-weight:900;font-size:11px;padding:1px 5px;border-radius:3px;font-family:monospace;text-align:center;">${lbl}</div>`, iconSize: [30, 18], iconAnchor: [15, 9] })
-                }).addTo(overlayGroup);
-              }
-            }
-          }
-
-          // #4 ATAK Breadcrumbs Movement Trails
-          players.forEach(p => {
-            if (!p.lat && !p.lng) return;
-            const arr = trailsMap[p.id] || [];
-            const last = arr[arr.length - 1];
-            if (!last || distMeters(last.lat, last.lng, p.lat, p.lng) >= 4) {
-              arr.push({ lat: p.lat, lng: p.lng });
-              if (arr.length > 45) arr.shift();
-              trailsMap[p.id] = arr;
-            }
-          });
-          if (showTrails) {
-            Object.entries(trailsMap).forEach(([pid, pts]) => {
-              if (pts.length >= 2) {
-                const col = pid === selfState.id ? '#38bdf8' : '#84cc16';
-                L.polyline(pts.map(x => [x.lat, x.lng]), { color: col, weight: 2.5, opacity: 0.65, dashArray: '6,6' }).addTo(overlayGroup);
-              }
-            });
-          }
-
-          Object.values(roomData.zones).forEach(z => {
-            if (!z.lat && !z.lng) return;
-            const c = zColors[z.type] || '#22c55e';
-            L.circle([z.lat, z.lng], { radius: z.radiusMeters || 20, color: c, fillColor: c, fillOpacity: 0.2, weight: 2.5 })
-              .bindTooltip(esc(z.label)).addTo(overlayGroup);
-          });
-
-          // Kills and deaths only in the match summary (📊 in STATS), never during the game.
-          if (summaryOpen) {
-            Object.values(roomData.kills).forEach(k => {
-              if (!k.lat && !k.lng) return;
-              L.circleMarker([k.lat, k.lng], { radius: 5, color: '#fff', weight: 1.5, fillColor: '#84cc16', fillOpacity: 0.9 })
-                .bindTooltip(`🎯 KILL — ${esc(k.killerCallsign)}`).addTo(overlayGroup);
-            });
-
-            Object.values(roomData.deaths).forEach(d => {
-              if (!d.lat && !d.lng) return;
-              L.circleMarker([d.lat, d.lng], { radius: 5, color: '#fff', weight: 1.5, fillColor: '#dc2626', fillOpacity: 0.9 })
-                .bindTooltip(tr('💀 DEATH — %s', esc(d.victimCallsign))).addTo(overlayGroup);
-            });
-          }
-
-          // #3 ATAK Shared Tactical Routes
-          Object.values(roomData.routes || {}).forEach(r => {
-            if (!r.points || r.points.length < 2) return;
-            const latlngs = r.points.map(pt => [pt.lat, pt.lng]);
-            L.polyline(latlngs, { color: '#38bdf8', weight: 4, opacity: 0.9 })
-              .bindTooltip(tr('ROUTE (%s)', esc(r.authorCallsign))).addTo(overlayGroup);
-            const prev = r.points[r.points.length - 2];
-            const tip = r.points[r.points.length - 1];
-            const brg = calcBearingDeg(prev.lat, prev.lng, tip.lat, tip.lng);
-            const cosLat = Math.max(0.01, Math.cos(tip.lat * Math.PI / 180));
-            const lRad = (brg + 150) * Math.PI / 180, rRad = (brg - 150) * Math.PI / 180;
-            const lPt = [tip.lat + (9 * Math.cos(lRad)) / 111320, tip.lng + (9 * Math.sin(lRad)) / (111320 * cosLat)];
-            const rPt = [tip.lat + (9 * Math.cos(rRad)) / 111320, tip.lng + (9 * Math.sin(rRad)) / (111320 * cosLat)];
-            L.polyline([lPt, [tip.lat, tip.lng], rPt], { color: '#38bdf8', weight: 4 }).addTo(overlayGroup);
-          });
-
-          // Draft route preview
-          if (draftRoutePoints.length > 0) {
-            if (draftRoutePoints.length >= 2) {
-              L.polyline(draftRoutePoints.map(pt => [pt.lat, pt.lng]), { color: '#38bdf8', weight: 4, dashArray: '8,6' }).addTo(overlayGroup);
-            }
-            draftRoutePoints.forEach(pt => L.circleMarker([pt.lat, pt.lng], { radius: 5, color: '#fff', fillColor: '#38bdf8', fillOpacity: 1 }).addTo(overlayGroup));
-          }
-
-          // #2 ATAK Ruler overlay & badge
-          const rBadge = document.getElementById('rulerBadge');
-          if (rulerMode) {
-            if (rulerPoints.length === 2) {
-              const [a, b] = rulerPoints;
-              const d = Math.round(distMeters(a.lat, a.lng, b.lat, b.lng));
-              const brg = Math.round(calcBearingDeg(a.lat, a.lng, b.lat, b.lng));
-              L.polyline([[a.lat, a.lng], [b.lat, b.lng]], { color: '#fbbf24', weight: 4, dashArray: '8,6' }).addTo(overlayGroup);
-              rBadge.textContent = tr('📏 %s [CLR]', `${d}m • ${brg}° ${cardinalFromDeg(brg)}`);
-            } else {
-              rBadge.textContent = tr('📏 TAP %s PT(S) ON MAP', 2 - rulerPoints.length);
-            }
-            rulerPoints.forEach(pt => L.circleMarker([pt.lat, pt.lng], { radius: 5, color: '#fff', fillColor: '#fbbf24', fillOpacity: 1 }).addTo(overlayGroup));
-            rBadge.classList.add('show');
-          } else {
-            rBadge.classList.remove('show');
-          }
-
-          // Draw badge
-          const dBadge = document.getElementById('drawBadge');
-          if (drawRouteMode) {
-            document.getElementById('drawCount').textContent = `✏️ ${tr('DRAW [%s]', draftRoutePoints.length)}`;
-            dBadge.classList.add('show');
-          } else {
-            dBadge.classList.remove('show');
-          }
-
-          // #1 ATAK Bloodhound live tracking line & badge
-          const bBadge = document.getElementById('bloodhoundBadge');
-          let bhActive = false;
-          if (bloodhoundTargetId && (selfState.lat || selfState.lng)) {
-            const tp = roomData.players[bloodhoundTargetId];
-            const tping = roomData.pings[bloodhoundTargetId];
-            const tLat = tp?.lat ?? tping?.lat ?? 0;
-            const tLng = tp?.lng ?? tping?.lng ?? 0;
-            const tLbl = tp?.callsign ?? tping?.type;
-            if (tLbl && (tLat || tLng)) {
-              bhActive = true;
-              const d = Math.round(distMeters(selfState.lat, selfState.lng, tLat, tLng));
-              const brg = Math.round(calcBearingDeg(selfState.lat, selfState.lng, tLat, tLng));
-              L.polyline([[selfState.lat, selfState.lng], [tLat, tLng]], { color: '#38bdf8', weight: 3.5, dashArray: '10,6' }).addTo(overlayGroup);
-              bBadge.textContent = `🎯 ${tLbl} • ${d}m ${cardinalFromDeg(brg)} ${brg}° ✕`;
-              bBadge.classList.add('show');
-            }
-          }
-          if (!bhActive) bBadge.classList.remove('show');
-
-          // #1 Auto-triangulation
-          triangulate(now).forEach(f => {
-            L.marker([f.lat, f.lng], {
-              icon: L.divIcon({ className: '', html: '<div style="color:#fb923c;font-size:30px;line-height:30px;text-align:center;text-shadow:0 0 4px #000;">⊕</div>', iconSize: [30, 30], iconAnchor: [15, 15] })
-            }).bindTooltip(tr('PROBABLE ENEMY (%s)', esc(f.who))).addTo(overlayGroup);
-          });
-
-          Object.values(roomData.pings).forEach(p => {
-            if (p.expiresAtMs && p.expiresAtMs < now) return;
-            if (!p.lat && !p.lng) return;
-            if (p.type === 'ENEMY' && p.facingDeg !== null && p.facingDeg !== undefined) {
-              drawEnemyArrow(overlayGroup, p.lat, p.lng, p.facingDeg, 18, false);
-            }
-            if (p.type === 'SOS') {
-              L.circle([p.lat, p.lng], { radius: 15, color: '#fff', weight: 4, fillColor: '#ff0000', fillOpacity: 0.45, interactive: false }).addTo(overlayGroup);
-            }
-            const c = p.type === 'SOS' ? '#ff0000' : p.type === 'ENEMY' ? '#dc2626' : p.type === 'OBJECTIVE' ? '#06b6d4' : p.type === 'ALERT' ? '#ea580c' : '#facc15';
-            const dirLbl = (p.type === 'ENEMY' && p.facingDeg != null) ? ` → ${Math.round(p.facingDeg)}°` : '';
-            L.circleMarker([p.lat, p.lng], { radius: 7, color: '#fff', weight: 2, fillColor: c, fillOpacity: 0.95 })
-              // Following a mark is ADVANCED; an SOS can be followed in both modes.
-              .on('click', () => { if (advanced || p.type === 'SOS') setBloodhound(p.id); })
-              .bindTooltip(`${tr(esc(p.type))}${dirLbl} (${esc(p.authorCallsign)})`).addTo(overlayGroup);
-            if (p.type === 'ENEMY' && p.expiresAtMs) addCountdown(p, now);
-          });
-
-          // #4 Teammates with Tactical FOV Cone + Battery %
-          players.forEach(p => {
-            if (!p.lat && !p.lng) return;
-            const isSelf = p.id === selfState.id;
-            const c = isSelf ? '#38bdf8' : p.status === 'HIT' ? '#dc2626' : p.status === 'MEDIC' ? '#f59e0b' : '#84cc16';
-            const hdg = p.headingDeg || 0;
-            if (isSelf || p.status !== 'HIT') {
-              L.polygon(buildSightConeLatLngs(p.lat, p.lng, hdg, 12, 52), {
-                color: c,
-                weight: 1.5,
-                opacity: 0.7,
-                fillColor: c,
-                fillOpacity: 0.22
-              }).addTo(overlayGroup);
-            }
-            const batTxt = (p.batteryPct >= 0 && p.batteryPct <= 100) ? ` • 🔋${p.batteryPct}%` : '';
-            const hrTxt = Number(p.heartRate) > 0 ? ` • ❤${Number(p.heartRate)}` : '';
-            const mk = L.circleMarker([p.lat, p.lng], { radius: isSelf ? 9 : 7, color: '#fff', weight: 2, fillColor: c, fillOpacity: 0.95 })
-              .bindTooltip(`${esc(p.callsign)} [${tr(esc(p.status))}] K:${Number(p.kills) || 0}${batTxt}${hrTxt}`).addTo(overlayGroup);
-            if (!isSelf && advanced) mk.on('click', () => setBloodhound(p.id));
-          });
-
-          renderSos();
-
-          const squad = document.getElementById('squadListBody');
-          squad.innerHTML = players.map(p => {
-            const me = p.id === selfState.id;
-            const dist = !me && hasFix(p) && hasFix(selfState) ? ` • ${Math.round(distMeters(selfState.lat, selfState.lng, p.lat, p.lng))}m` : '';
-            const bat = (p.batteryPct >= 0 && p.batteryPct <= 100) ? ` • 🔋${Number(p.batteryPct)}%` : '';
-            // Heart rate and watch battery come from Wear OS watches.
-            const vit = (Number(p.heartRate) > 0 ? ` • ❤${Number(p.heartRate)}` : '') +
-              (typeof p.watchBatteryPct === 'number' && p.watchBatteryPct >= 0 ? ` • ⌚${p.watchBatteryPct}%` : '');
-            const track = advanced && !me && hasFix(p) ? `<button class="chip" data-track="${esc(p.id)}">${tr('🎯 TRACK')}</button>` : '';
-            return `<div class="list-item"><strong>${esc(p.callsign)}${me ? tr(' (YOU)') : ''} [${esc(p.team)}]</strong><span>${tr(esc(p.status))}${dist}${bat}${vit}</span>${track}</div>`;
-          }).join('');
-          squad.onclick = (e) => {
-            const id = e.target.dataset.track;
-            if (!id) return;
-            closeModal();
-            if (bloodhoundTargetId !== id) setBloodhound(id);
-          };
-
-          const ranked = [...players].sort((a, b) => (b.kills || 0) - (a.kills || 0));
-          document.getElementById('statsRankingBody').innerHTML = ranked.map(p => {
-            const kills = Number(p.kills) || 0;
-            const deaths = Number(p.deaths) || 0;
-            const kd = deaths ? (kills / deaths).toFixed(1) : `${kills}.0`;
-            return `<div class="list-item"><strong>${esc(p.callsign)} [${esc(p.team)}]</strong><span style="color:#84cc16">K:${kills} D:${deaths} (K/D ${esc(kd)})</span></div>`;
-          }).join('');
-          renderCareer();
-          syncStateToLora();
+      // #3 ATAK Tactical Grid (GRG 4x4 Sectors A1..D4)
+      if (gridCenter) {
+        const cellM = 100, half = 200;
+        const cosLat = Math.max(0.01, Math.cos(gridCenter.lat * Math.PI / 180));
+        const ptAt = (e, n) => [gridCenter.lat + n / 111320, gridCenter.lng + e / (111320 * cosLat)];
+        for (let i = 0; i <= 4; i++) {
+          const off = -half + i * cellM;
+          L.polyline([ptAt(off, -half), ptAt(off, half)], { color: '#C8844A', weight: (i === 0 || i === 4) ? 2.2 : 1.3, opacity: 0.65 }).addTo(overlayGroup);
+          L.polyline([ptAt(-half, off), ptAt(half, off)], { color: '#C8844A', weight: (i === 0 || i === 4) ? 2.2 : 1.3, opacity: 0.65 }).addTo(overlayGroup);
         }
+        const rows = ['A', 'B', 'C', 'D'];
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            const lbl = rows[r] + (c + 1);
+            L.marker(ptAt(-half + (c + 0.5) * cellM, half - (r + 0.5) * cellM), {
+              interactive: false,
+              icon: L.divIcon({ className: '', html: `<div style="background:rgba(10,13,9,0.55);color:#E2D5B5;font-weight:900;font-size:11px;padding:1px 5px;border-radius:3px;font-family:monospace;text-align:center;">${lbl}</div>`, iconSize: [30, 18], iconAnchor: [15, 9] })
+            }).addTo(overlayGroup);
+          }
+        }
+      }
+
+      // #4 ATAK Breadcrumbs Movement Trails
+      players.forEach(p => {
+        if (!p.lat && !p.lng) return;
+        const arr = trailsMap[p.id] || [];
+        const last = arr[arr.length - 1];
+        if (!last || distMeters(last.lat, last.lng, p.lat, p.lng) >= 4) {
+          arr.push({ lat: p.lat, lng: p.lng });
+          if (arr.length > 45) arr.shift();
+          trailsMap[p.id] = arr;
+        }
+      });
+      if (showTrails) {
+        Object.entries(trailsMap).forEach(([pid, pts]) => {
+          if (pts.length >= 2) {
+            const col = pid === selfState.id ? '#38bdf8' : '#84cc16';
+            L.polyline(pts.map(x => [x.lat, x.lng]), { color: col, weight: 2.5, opacity: 0.65, dashArray: '6,6' }).addTo(overlayGroup);
+          }
+        });
+      }
+
+      Object.values(roomData.zones).forEach(z => {
+        if (!z.lat && !z.lng) return;
+        const c = zColors[z.type] || '#22c55e';
+        L.circle([z.lat, z.lng], { radius: z.radiusMeters || 20, color: c, fillColor: c, fillOpacity: 0.2, weight: 2.5 })
+          .bindTooltip(esc(z.label)).addTo(overlayGroup);
+      });
+
+      // Kills and deaths only in the match summary (📊 in STATS), never during the game.
+      if (summaryOpen) {
+        Object.values(roomData.kills).forEach(k => {
+          if (!k.lat && !k.lng) return;
+          L.circleMarker([k.lat, k.lng], { radius: 5, color: '#fff', weight: 1.5, fillColor: '#84cc16', fillOpacity: 0.9 })
+            .bindTooltip(`🎯 KILL — ${esc(k.killerCallsign)}`).addTo(overlayGroup);
+        });
+
+        Object.values(roomData.deaths).forEach(d => {
+          if (!d.lat && !d.lng) return;
+          L.circleMarker([d.lat, d.lng], { radius: 5, color: '#fff', weight: 1.5, fillColor: '#dc2626', fillOpacity: 0.9 })
+            .bindTooltip(tr('💀 DEATH — %s', esc(d.victimCallsign))).addTo(overlayGroup);
+        });
+      }
+
+      // #3 ATAK Shared Tactical Routes
+      Object.values(roomData.routes || {}).forEach(r => {
+        if (!r.points || r.points.length < 2) return;
+        const latlngs = r.points.map(pt => [pt.lat, pt.lng]);
+        L.polyline(latlngs, { color: '#38bdf8', weight: 4, opacity: 0.9 })
+          .bindTooltip(tr('ROUTE (%s)', esc(r.authorCallsign))).addTo(overlayGroup);
+        const prev = r.points[r.points.length - 2];
+        const tip = r.points[r.points.length - 1];
+        const brg = calcBearingDeg(prev.lat, prev.lng, tip.lat, tip.lng);
+        const cosLat = Math.max(0.01, Math.cos(tip.lat * Math.PI / 180));
+        const lRad = (brg + 150) * Math.PI / 180, rRad = (brg - 150) * Math.PI / 180;
+        const lPt = [tip.lat + (9 * Math.cos(lRad)) / 111320, tip.lng + (9 * Math.sin(lRad)) / (111320 * cosLat)];
+        const rPt = [tip.lat + (9 * Math.cos(rRad)) / 111320, tip.lng + (9 * Math.sin(rRad)) / (111320 * cosLat)];
+        L.polyline([lPt, [tip.lat, tip.lng], rPt], { color: '#38bdf8', weight: 4 }).addTo(overlayGroup);
+      });
+
+      // Draft route preview
+      if (draftRoutePoints.length > 0) {
+        if (draftRoutePoints.length >= 2) {
+          L.polyline(draftRoutePoints.map(pt => [pt.lat, pt.lng]), { color: '#38bdf8', weight: 4, dashArray: '8,6' }).addTo(overlayGroup);
+        }
+        draftRoutePoints.forEach(pt => L.circleMarker([pt.lat, pt.lng], { radius: 5, color: '#fff', fillColor: '#38bdf8', fillOpacity: 1 }).addTo(overlayGroup));
+      }
+
+      // #2 ATAK Ruler overlay & badge
+      const rBadge = document.getElementById('rulerBadge');
+      if (rulerMode) {
+        if (rulerPoints.length === 2) {
+          const [a, b] = rulerPoints;
+          const d = Math.round(distMeters(a.lat, a.lng, b.lat, b.lng));
+          const brg = Math.round(calcBearingDeg(a.lat, a.lng, b.lat, b.lng));
+          L.polyline([[a.lat, a.lng], [b.lat, b.lng]], { color: '#fbbf24', weight: 4, dashArray: '8,6' }).addTo(overlayGroup);
+          rBadge.textContent = tr('📏 %s [CLR]', `${d}m • ${brg}° ${cardinalFromDeg(brg)}`);
+        } else {
+          rBadge.textContent = tr('📏 TAP %s PT(S) ON MAP', 2 - rulerPoints.length);
+        }
+        rulerPoints.forEach(pt => L.circleMarker([pt.lat, pt.lng], { radius: 5, color: '#fff', fillColor: '#fbbf24', fillOpacity: 1 }).addTo(overlayGroup));
+        rBadge.classList.add('show');
+      } else {
+        rBadge.classList.remove('show');
+      }
+
+      // Draw badge
+      const dBadge = document.getElementById('drawBadge');
+      if (drawRouteMode) {
+        document.getElementById('drawCount').textContent = `✏️ ${tr('DRAW [%s]', draftRoutePoints.length)}`;
+        dBadge.classList.add('show');
+      } else {
+        dBadge.classList.remove('show');
+      }
+
+      // #1 ATAK Bloodhound live tracking line & badge
+      const bBadge = document.getElementById('bloodhoundBadge');
+      let bhActive = false;
+      if (bloodhoundTargetId && (selfState.lat || selfState.lng)) {
+        const tp = roomData.players[bloodhoundTargetId];
+        const tping = roomData.pings[bloodhoundTargetId];
+        const tLat = tp?.lat ?? tping?.lat ?? 0;
+        const tLng = tp?.lng ?? tping?.lng ?? 0;
+        const tLbl = tp?.callsign ?? tping?.type;
+        if (tLbl && (tLat || tLng)) {
+          bhActive = true;
+          const d = Math.round(distMeters(selfState.lat, selfState.lng, tLat, tLng));
+          const brg = Math.round(calcBearingDeg(selfState.lat, selfState.lng, tLat, tLng));
+          L.polyline([[selfState.lat, selfState.lng], [tLat, tLng]], { color: '#38bdf8', weight: 3.5, dashArray: '10,6' }).addTo(overlayGroup);
+          bBadge.textContent = `🎯 ${tLbl} • ${d}m ${cardinalFromDeg(brg)} ${brg}° ✕`;
+          bBadge.classList.add('show');
+        }
+      }
+      if (!bhActive) bBadge.classList.remove('show');
+
+      // #1 Auto-triangulation
+      triangulate(now).forEach(f => {
+        L.marker([f.lat, f.lng], {
+          icon: L.divIcon({ className: '', html: '<div style="color:#fb923c;font-size:30px;line-height:30px;text-align:center;text-shadow:0 0 4px #000;">⊕</div>', iconSize: [30, 30], iconAnchor: [15, 15] })
+        }).bindTooltip(tr('PROBABLE ENEMY (%s)', esc(f.who))).addTo(overlayGroup);
+      });
+
+      Object.values(roomData.pings).forEach(p => {
+        if (p.expiresAtMs && p.expiresAtMs < now) return;
+        if (!p.lat && !p.lng) return;
+        if (p.type === 'ENEMY' && p.facingDeg !== null && p.facingDeg !== undefined) {
+          drawEnemyArrow(overlayGroup, p.lat, p.lng, p.facingDeg, 18, false);
+        }
+        if (p.type === 'SOS') {
+          L.circle([p.lat, p.lng], { radius: 15, color: '#fff', weight: 4, fillColor: '#ff0000', fillOpacity: 0.45, interactive: false }).addTo(overlayGroup);
+        }
+        const c = p.type === 'SOS' ? '#ff0000' : p.type === 'ENEMY' ? '#dc2626' : p.type === 'OBJECTIVE' ? '#06b6d4' : p.type === 'ALERT' ? '#ea580c' : '#facc15';
+        const dirLbl = (p.type === 'ENEMY' && p.facingDeg != null) ? ` → ${Math.round(p.facingDeg)}°` : '';
+        L.circleMarker([p.lat, p.lng], { radius: 7, color: '#fff', weight: 2, fillColor: c, fillOpacity: 0.95 })
+          // Following a mark is ADVANCED; an SOS can be followed in both modes.
+          .on('click', () => { if (advanced || p.type === 'SOS') setBloodhound(p.id); })
+          .bindTooltip(`${tr(esc(p.type))}${dirLbl} (${esc(p.authorCallsign)})`).addTo(overlayGroup);
+        if (p.type === 'ENEMY' && p.expiresAtMs) addCountdown(p, now);
+      });
+
+      // #4 Teammates with Tactical FOV Cone + Battery %
+      players.forEach(p => {
+        if (!p.lat && !p.lng) return;
+        const isSelf = p.id === selfState.id;
+        const c = isSelf ? '#38bdf8' : p.status === 'HIT' ? '#dc2626' : p.status === 'MEDIC' ? '#f59e0b' : '#84cc16';
+        const hdg = p.headingDeg || 0;
+        if (isSelf || p.status !== 'HIT') {
+          L.polygon(buildSightConeLatLngs(p.lat, p.lng, hdg, 12, 52), {
+            color: c,
+            weight: 1.5,
+            opacity: 0.7,
+            fillColor: c,
+            fillOpacity: 0.22
+          }).addTo(overlayGroup);
+        }
+        const batTxt = (p.batteryPct >= 0 && p.batteryPct <= 100) ? ` • 🔋${p.batteryPct}%` : '';
+        const hrTxt = Number(p.heartRate) > 0 ? ` • ❤${Number(p.heartRate)}` : '';
+        const mk = L.circleMarker([p.lat, p.lng], { radius: isSelf ? 9 : 7, color: '#fff', weight: 2, fillColor: c, fillOpacity: 0.95 })
+          .bindTooltip(`${esc(p.callsign)} [${tr(esc(p.status))}] K:${Number(p.kills) || 0}${batTxt}${hrTxt}`).addTo(overlayGroup);
+        if (!isSelf && advanced) mk.on('click', () => setBloodhound(p.id));
+      });
+
+      renderSos();
+
+      const squad = document.getElementById('squadListBody');
+      squad.innerHTML = players.map(p => {
+        const me = p.id === selfState.id;
+        const dist = !me && hasFix(p) && hasFix(selfState) ? ` • ${Math.round(distMeters(selfState.lat, selfState.lng, p.lat, p.lng))}m` : '';
+        const bat = (p.batteryPct >= 0 && p.batteryPct <= 100) ? ` • 🔋${Number(p.batteryPct)}%` : '';
+        // Heart rate and watch battery come from Wear OS watches.
+        const vit = (Number(p.heartRate) > 0 ? ` • ❤${Number(p.heartRate)}` : '') +
+          (typeof p.watchBatteryPct === 'number' && p.watchBatteryPct >= 0 ? ` • ⌚${p.watchBatteryPct}%` : '');
+        const track = advanced && !me && hasFix(p) ? `<button class="chip" data-track="${esc(p.id)}">${tr('🎯 TRACK')}</button>` : '';
+        return `<div class="list-item"><strong>${esc(p.callsign)}${me ? tr(' (YOU)') : ''} [${esc(p.team)}]</strong><span>${tr(esc(p.status))}${dist}${bat}${vit}</span>${track}</div>`;
+      }).join('');
+      squad.onclick = (e) => {
+        const id = e.target.dataset.track;
+        if (!id) return;
+        closeModal();
+        if (bloodhoundTargetId !== id) setBloodhound(id);
+      };
+
+      const ranked = [...players].sort((a, b) => (b.kills || 0) - (a.kills || 0));
+      document.getElementById('statsRankingBody').innerHTML = ranked.map(p => {
+        const kills = Number(p.kills) || 0;
+        const deaths = Number(p.deaths) || 0;
+        const kd = deaths ? (kills / deaths).toFixed(1) : `${kills}.0`;
+        return `<div class="list-item"><strong>${esc(p.callsign)} [${esc(p.team)}]</strong><span style="color:#84cc16">K:${kills} D:${deaths} (K/D ${esc(kd)})</span></div>`;
+      }).join('');
+      renderCareer();
+      syncStateToLora();
+    }
 
     // ================= NATIVE iOS PARITY: LORA BLE, BT RADAR, OFFLINE CACHE, MESH VOICE & CAREER =================
     function postIosBridge(payload) {
@@ -3760,7 +3792,7 @@
           window.webkit.messageHandlers.loganBridge.postMessage(payload);
           return true;
         }
-      } catch (_) {}
+      } catch (_) { }
       return false;
     }
 
@@ -3772,7 +3804,7 @@
       el.textContent = tr('📶 OFFLINE VOICE: %s phones near · always on', meshPeersCount);
       el.style.color = meshPeersCount > 0 ? 'var(--green)' : '#8C9484';
     }
-    window.__ltMeshPeers = function(n) {
+    window.__ltMeshPeers = function (n) {
       const prev = meshPeersCount;
       meshPeersCount = Number(n) || 0;
       updateMeshVoiceLabel();
@@ -3809,12 +3841,12 @@
         });
       }
     }
-    window.__ltMeshVoiceIn = function(note, b64, mime) {
+    window.__ltMeshVoiceIn = function (note, b64, mime) {
       if (!note || !note.id || note.authorId === selfState.id || note.team !== selfState.team) return;
       if (voiceHeard.has(note.id)) return;
       voiceHeard.add(note.id);
       showToast(`🎙 ${note.authorCallsign}`);
-      voiceQueue = voiceQueue.then(() => playRawBase64Audio(b64, mime)).catch(() => {});
+      voiceQueue = voiceQueue.then(() => playRawBase64Audio(b64, mime)).catch(() => { });
     };
 
     // 2. Bluetooth Proximity Radar (📶 BT)
@@ -3858,7 +3890,7 @@
       const info = document.getElementById('btIgnoredInfo');
       if (info) info.textContent = tr('Ignored devices: %s', btIgnoredCount);
     }
-    window.__ltBtRadarUpdate = function(scanning, signals, ignoredCount, toastKey, toastVal) {
+    window.__ltBtRadarUpdate = function (scanning, signals, ignoredCount, toastKey, toastVal) {
       btScanning = !!scanning;
       btSignals = Array.isArray(signals) ? signals : [];
       btIgnoredCount = Number(ignoredCount) || 0;
@@ -3902,8 +3934,8 @@
       if (st) {
         st.textContent = loraState === 'CONNECTED' ? tr('CONNECTED: %s', loraDeviceName || 'LORA')
           : loraState === 'SCANNING' ? tr('SEARCHING...')
-          : loraState === 'CONNECTING' ? tr('CONNECTING TO %s...', loraDeviceName || 'LORA')
-          : tr('NOT CONNECTED');
+            : loraState === 'CONNECTING' ? tr('CONNECTING TO %s...', loraDeviceName || 'LORA')
+              : tr('NOT CONNECTED');
         st.style.color = loraState === 'CONNECTED' ? 'var(--green)' : '#8C9484';
       }
       const d1 = document.getElementById('loraDesc1');
@@ -3918,7 +3950,7 @@
         tb.textContent = loraState === 'DISCONNECTED' ? tr('CONNECT') : loraState === 'CONNECTED' ? tr('DISCONNECT') : tr('STOP');
       }
     }
-    window.__ltLoraState = function(state, deviceName) {
+    window.__ltLoraState = function (state, deviceName) {
       loraState = state || 'DISCONNECTED';
       loraDeviceName = deviceName || '';
       renderLoraUi();
@@ -3927,7 +3959,7 @@
         syncStateToLora();
       }
     };
-    window.__ltLoraPlayer = function(p) {
+    window.__ltLoraPlayer = function (p) {
       if (!p || !p.id) return;
       const now = Date.now();
       const entry = {
@@ -3948,7 +3980,7 @@
       roomData.players[entry.id] = entry;
       renderUI();
     };
-    window.__ltLoraPing = function(p) {
+    window.__ltLoraPing = function (p) {
       if (!p) return;
       const now = Date.now();
       const id = 'lp_' + now.toString(36) + Math.random().toString(36).slice(2, 5);
@@ -3969,7 +4001,7 @@
       showToast(`📡 ${ping.authorCallsign}: ${tr(ping.type)}`);
       renderUI();
     };
-    window.__ltLoraAction = function(action, arg) {
+    window.__ltLoraAction = function (action, arg) {
       if (action === 'HIT') setStatus('HIT');
       else if (action === 'ALIVE') setStatus('ALIVE');
       else if (action === 'MED' || action === 'MEDIC') setStatus('MEDIC');
@@ -3981,7 +4013,7 @@
 
     // Keep LoRa teammates & pings alive across online Firebase polls for 90s
     const _origPollRoom = pollRoom;
-    pollRoom = async function() {
+    pollRoom = async function () {
       await _origPollRoom();
       const now = Date.now();
       Object.keys(loraPlayers).forEach(id => {
@@ -4033,7 +4065,7 @@
       showToast(tr('📥 Caching offline map (%s/%s)...', 0, '...'));
       postIosBridge({ type: 'cacheMap', lat: c.lat, lng: c.lng });
     }
-    window.__ltCacheProgress = function(done, total, finished) {
+    window.__ltCacheProgress = function (done, total, finished) {
       if (finished) {
         showToast(tr('✓ Offline map saved (%s tiles: SAT + TOPO)', done));
       } else {
@@ -4081,7 +4113,7 @@
         hist.innerHTML = `<div style="font-size:10px;color:#8C9484;">${esc(tr('No matches saved yet.'))}</div>`;
       } else {
         hist.innerHTML = c.history.slice(0, 5).map(m =>
-          `<div class="list-item"><strong>${esc(tr('ROOM %s', m.room))}</strong><span style="color:#C8844A;font-weight:900;">K:${Number(m.kills)||0} / D:${Number(m.deaths)||0}</span></div>`
+          `<div class="list-item"><strong>${esc(tr('ROOM %s', m.room))}</strong><span style="color:#C8844A;font-weight:900;">K:${Number(m.kills) || 0} / D:${Number(m.deaths) || 0}</span></div>`
         ).join('');
       }
     }

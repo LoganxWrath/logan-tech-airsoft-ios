@@ -30,8 +30,9 @@ final class MultipeerVoiceBridge: NSObject, MCSessionDelegate, MCNearbyServiceAd
     private var started = false
 
     private override init() {
-        let shortId = String(UUID().uuidString.prefix(8))
-        self.peerID = MCPeerID(displayName: "AV1|\(shortId)")
+        let raw = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        let shortId = String(raw.prefix(8))
+        self.peerID = MCPeerID(displayName: "LT-\(shortId)")
         self.session = MCSession(peer: peerID, securityIdentity: nil, encryptionPreference: .optional)
         super.init()
         self.session.delegate = self

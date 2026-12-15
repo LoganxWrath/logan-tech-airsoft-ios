@@ -13,17 +13,38 @@ struct TacticalWebContainerView: View {
 
 final class TacticalWebController: NSObject, ObservableObject {
     weak var webView: WKWebView?
+    var didFinishFirstLoad = false
+    var usedFileFallback = false
 
     func loadInitial(in webView: WKWebView) {
         self.webView = webView
+        self.didFinishFirstLoad = false
+        self.usedFileFallback = false
+
         LocalBundleServer.shared.ensureRunning()
         LocalBundleServer.shared.attach(webView: webView)
         LocationAndSensorBridge.shared.attach(webView: webView)
         CoreBluetoothBridge.shared.attach(webView: webView)
         MultipeerVoiceBridge.shared.attach(webView: webView)
 
-        let request = URLRequest(url: LocalBundleServer.shared.rootURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+        let request = URLRequest(url: LocalBundleServer.shared.rootURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 6)
         webView.load(request)
+
+        // Safety watchdog: if loopback HTTP is blocked by any VPN/filter, load directly from bundle disk
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { [weak self] in
+            guard let self, !self.didFinishFirstLoad else { return }
+            self.loadDirectFromBundleFile()
+        }
+    }
+
+    func loadDirectFromBundleFile() {
+        guard !usedFileFallback,
+              let webView,
+              let hudDir = Bundle.main.resourceURL?.appendingPathComponent("hud", isDirectory: true) else { return }
+        let indexFile = hudDir.appendingPathComponent("index.html")
+        guard FileManager.default.fileExists(atPath: indexFile.path) else { return }
+        usedFileFallback = true
+        webView.loadFileURL(indexFile, allowingReadAccessTo: hudDir)
     }
 }
 
@@ -240,8 +261,23 @@ struct TacticalWebViewRepresentable: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            controller.didFinishFirstLoad = true
             LocationAndSensorBridge.shared.pushCurrentLocationToWeb()
             LocationAndSensorBridge.shared.pushBatteryToWeb()
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            let nsErr = error as NSError
+            if nsErr.code == NSURLErrorCancelled { return }
+            controller.loadDirectFromBundleFile()
+        }
+
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            let nsErr = error as NSError
+            if nsErr.code == NSURLErrorCancelled { return }
+            if !controller.didFinishFirstLoad {
+                controller.loadDirectFromBundleFile()
+            }
         }
     }
 }

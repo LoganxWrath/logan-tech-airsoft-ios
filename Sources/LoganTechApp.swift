@@ -37,7 +37,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         configureNotifications()
 
         LocationAndSensorBridge.shared.start()
-        MultipeerVoiceBridge.shared.start()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+            MultipeerVoiceBridge.shared.start()
+        }
         return true
     }
 

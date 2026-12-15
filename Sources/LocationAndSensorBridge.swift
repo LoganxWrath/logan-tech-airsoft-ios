@@ -26,12 +26,6 @@ final class LocationAndSensorBridge: NSObject, CLLocationManagerDelegate {
         manager.pausesLocationUpdatesAutomatically = false
         manager.headingFilter = 4.0
 
-        if let modes = Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String],
-           modes.contains("location") {
-            manager.allowsBackgroundLocationUpdates = true
-            manager.showsBackgroundLocationIndicator = true
-        }
-
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(onBatteryChanged),
@@ -92,6 +86,11 @@ final class LocationAndSensorBridge: NSObject, CLLocationManagerDelegate {
         case .notDetermined:
             manager.requestWhenInUseAuthorization()
         case .authorizedWhenInUse, .authorizedAlways:
+            if let modes = Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String],
+               modes.contains("location") {
+                manager.allowsBackgroundLocationUpdates = true
+                manager.showsBackgroundLocationIndicator = true
+            }
             manager.startUpdatingLocation()
             if CLLocationManager.headingAvailable() {
                 manager.startUpdatingHeading()
