@@ -4,9 +4,14 @@ on:
   workflow_dispatch:
 
 jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Actions runner active"
+
   simulator:
     name: Build & Test on iPhone Simulator (No Signing)
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 15
 
     steps:
