@@ -11,7 +11,7 @@ on:
 jobs:
   testflight:
     name: Cloud Sign & Upload to TestFlight
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 20
 
     steps:

@@ -6,7 +6,7 @@ on:
 jobs:
   simulator:
     name: Build & Test on iPhone Simulator (No Signing)
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 15
 
     steps:
