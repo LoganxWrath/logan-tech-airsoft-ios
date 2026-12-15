@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A0D09" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <title>Logan Tech Airsoft</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background: #0A0D09;
+      color: #E2D5B5;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      line-height: 1.45;
+    }
+
+    main {
+      max-width: 620px;
+      margin: 0 auto;
+      padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+    }
+
+    header {
+      text-align: center;
+    }
+
+    header img {
+      width: 108px;
+      height: 108px;
+      object-fit: contain;
+    }
+
+    h1 {
+      margin: 6px 0 2px;
+      font-size: 22px;
+      letter-spacing: 3px;
+      color: #C8844A;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      color: #C8844A;
+    }
+
+    .sub {
+      color: #8C9484;
+      font-size: 12px;
+    }
+
+    .lang {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .card {
+      background: #111610;
+      border: 1px solid #4A5C3B;
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+
+    label {
+      display: block;
+      margin: 10px 0 4px;
+      font-size: 11px;
+      font-weight: 900;
+      color: #8C9484;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1.5px solid #4A5C3B;
+      background: #0A0D09;
+      color: #E2D5B5;
+      font: 700 16px ui-monospace, Menlo, Consolas, monospace;
+      text-transform: uppercase;
+    }
+
+    input.bad {
+      border-color: #DC2626;
+    }
+
+    button {
+      font: 900 13px ui-monospace, Menlo, Consolas, monospace;
+      color: #E2D5B5;
+      background: #283320;
+      border: 1.5px solid #4A5C3B;
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+
+    button.on {
+      border-color: #C8844A;
+      color: #fff;
+    }
+
+    .row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .row button {
+      flex: 1;
+    }
+
+    .go,
+    .invite {
+      width: 100%;
+      margin-top: 10px;
+      padding: 15px;
+      font-size: 15px;
+    }
+
+    .go {
+      background: #C8844A;
+      border-color: #C8844A;
+      color: #0A0D09;
+    }
+
+    #msg {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #84CC16;
+      word-break: break-all;
+    }
+
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      padding: 8px 0;
+      border-top: 1px solid #283320;
+      font-size: 13px;
+    }
+
+    li:first-child {
+      border-top: 0;
+    }
+
+    li b {
+      color: #84CC16;
+    }
+
+    .warn {
+      border-color: #DC2626;
+    }
+
+    .warn h2,
+    .warn li b {
+      color: #f87171;
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <div class="lang">
+      <button id="lang-en">English</button>
+      <button id="lang-pt">Português</button>
+      <button id="lang-nl">Nederlands</button>
+      <button id="lang-fr">Français</button>
+    </div>
+    <header>
+      <img src="icon-512.png" alt="Logan Tech Airsoft" />
+      <h1>LOGAN TECH</h1>
+      <div class="sub" data-t="tagline"></div>
+    </header>
+
+    <form class="card" id="joinForm">
+      <h2 data-t="joinTitle"></h2>
+      <div class="sub" data-t="joinHelp"></div>
+      <label for="name" data-t="nameLabel"></label>
+      <input id="name" maxlength="16" autocomplete="off" placeholder="GHOST" />
+      <label for="team" data-t="teamLabel"></label>
+      <input id="team" maxlength="32" autocomplete="off" placeholder="LOBOS-7" />
+      <label data-t="sideLabel"></label>
+      <div class="row">
+        <button type="button" data-side="ALPHA">ALPHA</button>
+        <button type="button" data-side="BRAVO">BRAVO</button>
+        <button type="button" data-side="CHARLIE">CHARLIE</button>
+      </div>
+      <button class="go" type="submit" data-t="enter"></button>
+      <button class="invite" type="button" id="invite" data-t="invite"></button>
+      <div id="msg"></div>
+    </form>
+
+    <div id="guide"></div>
+
+    <button class="go" type="button" id="backTop" data-t="backTop"></button>
+  </main>
+
+  <script>
+    const TEXT = {
+      en: {
+        tagline: 'Tactical map for your airsoft squad',
+        joinTitle: 'CREATE OR JOIN A TEAM',
+        joinHelp: 'A new team name creates a team. The same name as your friends joins theirs.',
+        nameLabel: 'YOUR CALLSIGN',
+        teamLabel: 'TEAM NAME',
+        sideLabel: 'YOUR SIDE',
+        enter: 'ENTER THE MAP ▶',
+        invite: '🔗 INVITE FRIENDS',
+        backTop: '▲ BACK TO THE TOP',
+        needBoth: 'Type your callsign and a team name.',
+        copied: 'Link copied. Paste it in your group chat:',
+        copyThis: 'Copy this link and send it:',
+        shareText: 'Join my airsoft team',
+        appStart: ['BEFORE YOU START', [
+          ['Location', 'allow it when the app asks. Without it you do not show on the map.'],
+          ['Screen', 'keep the phone sideways. With BG GPS in settings your position keeps updating with the screen off.']
+        ]],
+        sections: [
+          ['BEFORE YOU START', [
+            ['Location', 'allow it when the browser asks. Without it you do not show on the map.'],
+            ['Screen', 'turn the phone sideways and keep the browser open with the screen on. It stops updating in the background.'],
+            ['iPhone', 'Share → Add to Home Screen for full screen. iPhones do not vibrate, and sound only works after you touch the screen.']
+          ]],
+          ['YOU AND YOUR SQUAD', [
+            ['Map', 'your friends appear live, with the direction they are moving and their status. SATELLITE changes the map, ⌖ GPS centres on you.'],
+            ['＋ KILL', 'records a kill where you are standing.'],
+            ['✕ HIT', 'you are out. A 5 minute respawn countdown starts; tap it to revive.'],
+            ['✚ MEDIC', 'calls for a medic. The others get a button to track you.'],
+            ['SQUAD / STATS', 'who is online, distance to each one, and the K/D ranking.'],
+            ['Track', 'tap a friend or a ping on the map to get a line with distance and bearing.']
+          ]],
+          ['PINGS', [
+            ['▲ ENEMY  ◆ OBJECTIVE  ◎ REGROUP', 'mark your position for everyone.'],
+            ['Hold the map', 'without moving: menu to place pings and zones, or delete them.'],
+            ['Hold and drag', 'marks an enemy with a cone showing where they face.'],
+            ['⚡ SQUAD ALERT', 'hold to warn the whole team.']
+          ]],
+          ['TOOLS (BOTTOM LEFT)', [
+            ['📏 Ruler', 'tap two points for distance and bearing.'],
+            ['✏️ Routes', 'draw a path and SEND it to the team.'],
+            ['📐 Grid', 'sectors A1 to D4, so you can say "enemy in B3".'],
+            ['🍞 Trails', 'where each player has been.'],
+            ['🌙 Night', 'red screen to protect your night vision.'],
+            ['🔒 Combat lock', 'four big buttons for gloves. CONTACT marks an enemy in the direction you are walking.']
+          ]],
+          ['SMART WARNINGS', [
+            ['Friendly fire', 'warns you when a friend is in the line of the enemy you marked.'],
+            ['Dashed circles', 'how far an enemy, or a silent friend, may have moved since last seen.'],
+            ['⊕ Probable enemy', 'appears when two players report contact and their directions cross.'],
+            ['Safe zone', 'reminds you to remove the magazine and put the weapon on safe.']
+          ]],
+          ['MATCH (⚙ BUTTON)', [
+            ['Timer', '15 to 60 minutes, shared by everyone.'],
+            ['Quick radio', 'advance, flank left, flank right, cover.'],
+            ['Saved fields', 'keep zones, routes and grid of a field and load them next time.']
+          ]],
+          ['📡 LORA RADIO (ANDROID APP ONLY)', [
+            ['Connection', 'Bluetooth Low Energy between the phone and the radio. No USB, no Wi-Fi. iPhone, browser and watch cannot connect.'],
+            ['AIRSOFT-W (works)', 'the DIY LoRa watch (ESP32-S3, 868 MHz). Teammates appear without internet.'],
+            ['Meshtastic (not yet)', 'Heltec, T-Beam, T1000-E and RAK connect, but no data is exchanged.'],
+            ['How to connect', 'turn on Bluetooth, power the radio, tap 📡 LORA and then CONNECT. No pairing in the phone settings.']
+          ]],
+          ['ALSO IN THE ANDROID APP', [
+            ['Extras', 'works with the screen off, Galaxy Watch, offline maps, compass calibration, Bluetooth proximity.']
+          ]]
+        ],
+        sosTitle: '🆘 REAL SOS — NOT PART OF THE GAME',
+        sos: [
+          ['Hold 3 seconds', 'only for a real injury or emergency. Everyone in the team gets an alarm with your position.'],
+          ['Cancel', 'only you can cancel your SOS.'],
+          ['Call 112', 'the app needs network and the others need it open. It does not replace calling 112.']
+        ]
+      },
+      pt: {
+        tagline: 'Mapa tático para a tua equipa de airsoft',
+        joinTitle: 'CRIAR OU ENTRAR NUMA EQUIPA',
+        joinHelp: 'Um nome novo cria a equipa. O mesmo nome dos teus colegas junta-te a eles.',
+        nameLabel: 'O TEU NOME DE CÓDIGO',
+        teamLabel: 'NOME DA EQUIPA',
+        sideLabel: 'O TEU LADO',
+        enter: 'ENTRAR NO MAPA ▶',
+        invite: '🔗 CONVIDAR COLEGAS',
+        backTop: '▲ VOLTAR ACIMA',
+        needBoth: 'Escreve o teu nome e o nome da equipa.',
+        copied: 'Link copiado. Cola-o no grupo:',
+        copyThis: 'Copia este link e envia:',
+        shareText: 'Junta-te à minha equipa de airsoft',
+        appStart: ['ANTES DE COMEÇAR', [
+          ['Localização', 'permite quando a app pedir. Sem ela não apareces no mapa.'],
+          ['Ecrã', 'usa o telemóvel deitado. Com o BG GPS nas definições, a tua posição continua a atualizar com o ecrã desligado.']
+        ]],
+        sections: [
+          ['ANTES DE COMEÇAR', [
+            ['Localização', 'permite quando o browser pedir. Sem ela não apareces no mapa.'],
+            ['Ecrã', 'roda o telemóvel para o deitado e mantém o browser aberto com o ecrã ligado. Em segundo plano deixa de atualizar.'],
+            ['iPhone', 'Partilhar → Adicionar ao ecrã principal para ficar em ecrã inteiro. O iPhone não vibra e o som só funciona depois de tocares no ecrã.']
+          ]],
+          ['TU E A EQUIPA', [
+            ['Mapa', 'os colegas aparecem em direto, com a direção em que andam e o estado. SATELLITE muda o mapa, ⌖ GPS centra em ti.'],
+            ['＋ KILL', 'regista um kill no sítio onde estás.'],
+            ['✕ HIT', 'foste atingido. Começa uma contagem de 5 minutos para o respawn; toca nela para voltar.'],
+            ['✚ MEDIC', 'pede um médico. Os outros ganham um botão para te encontrar.'],
+            ['SQUAD / STATS', 'quem está online, a distância a cada um e o ranking K/D.'],
+            ['Seguir', 'toca num colega ou num ping no mapa para ver uma linha com distância e direção.']
+          ]],
+          ['PINGS', [
+            ['▲ ENEMY  ◆ OBJECTIVE  ◎ REGROUP', 'marcam a tua posição para todos.'],
+            ['Manter o dedo no mapa', 'sem mexer: menu para pôr pings e zonas, ou apagar.'],
+            ['Manter e arrastar', 'marca um inimigo com um cone na direção para onde ele olha.'],
+            ['⚡ SQUAD ALERT', 'mantém premido para avisar a equipa toda.']
+          ]],
+          ['FERRAMENTAS (EM BAIXO À ESQUERDA)', [
+            ['📏 Régua', 'toca em dois pontos para ver distância e direção.'],
+            ['✏️ Rotas', 'desenha um caminho e envia-o à equipa com SEND.'],
+            ['📐 Grelha', 'setores A1 a D4, para dizeres "inimigo no B3".'],
+            ['🍞 Rasto', 'por onde cada jogador andou.'],
+            ['🌙 Noite', 'ecrã vermelho para não perderes a visão noturna.'],
+            ['🔒 Bloqueio de combate', 'quatro botões grandes para usar com luvas. CONTACT marca um inimigo na direção em que vais a andar.']
+          ]],
+          ['AVISOS INTELIGENTES', [
+            ['Fogo amigo', 'avisa quando há um colega na linha do inimigo que marcaste.'],
+            ['Círculos tracejados', 'até onde um inimigo, ou um colega sem sinal, pode ter andado desde a última vez.'],
+            ['⊕ Inimigo provável', 'aparece quando dois jogadores reportam contacto e as direções se cruzam.'],
+            ['Safe zone', 'lembra-te de tirar o carregador e travar a arma.']
+          ]],
+          ['PARTIDA (BOTÃO ⚙)', [
+            ['Cronómetro', '15 a 60 minutos, igual para todos.'],
+            ['Rádio rápido', 'avançar, flanco esquerdo, flanco direito, cobertura.'],
+            ['Campos guardados', 'guarda as zonas, rotas e grelha de um campo e carrega-as da próxima vez.']
+          ]],
+          ['📡 RÁDIO LORA (SÓ NA APP ANDROID)', [
+            ['Ligação', 'Bluetooth Low Energy entre o telemóvel e o rádio. Sem USB nem Wi-Fi. iPhone, browser e relógio não se ligam.'],
+            ['AIRSOFT-W (funciona)', 'o relógio LoRa de montagem própria (ESP32-S3, 868 MHz). Os colegas aparecem sem internet.'],
+            ['Meshtastic (ainda não)', 'Heltec, T-Beam, T1000-E e RAK ligam-se, mas não trocam dados.'],
+            ['Como ligar', 'liga o Bluetooth, liga o rádio, toca em 📡 LORA e depois CONNECT. Não é preciso emparelhar nas definições.']
+          ]],
+          ['TAMBÉM NA APP ANDROID', [
+            ['Extras', 'funciona com o ecrã desligado, Galaxy Watch, mapas offline, calibração da bússola, proximidade Bluetooth.']
+          ]]
+        ],
+        sosTitle: '🆘 SOS REAL — NÃO FAZ PARTE DO JOGO',
+        sos: [
+          ['Manter 3 segundos', 'só para um ferimento ou emergência a sério. Toda a equipa recebe um alarme com a tua posição.'],
+          ['Cancelar', 'só tu podes cancelar o teu SOS.'],
+          ['Ligar 112', 'a app precisa de rede e os outros precisam de a ter aberta. Não substitui ligar para o 112.']
+        ]
+      },
+      nl: {
+        tagline: 'Tactische kaart voor je airsoftteam',
+        joinTitle: 'MAAK EEN TEAM OF DOE MEE',
+        joinHelp: 'Een nieuwe teamnaam maakt een team. Dezelfde naam als je vrienden brengt je bij hen.',
+        nameLabel: 'JOUW ROEPNAAM',
+        teamLabel: 'TEAMNAAM',
+        sideLabel: 'JOUW KANT',
+        enter: 'NAAR DE KAART ▶',
+        invite: '🔗 VRIENDEN UITNODIGEN',
+        backTop: '▲ TERUG NAAR BOVEN',
+        needBoth: 'Vul je roepnaam en een teamnaam in.',
+        copied: 'Link gekopieerd. Plak hem in de groepschat:',
+        copyThis: 'Kopieer deze link en stuur hem door:',
+        shareText: 'Doe mee met mijn airsoftteam',
+        appStart: ['VOOR JE BEGINT', [
+          ['Locatie', 'sta die toe wanneer de app erom vraagt. Zonder locatie sta je niet op de kaart.'],
+          ['Scherm', 'houd de telefoon liggend. Met BG GPS in de instellingen blijft je positie doorgaan met het scherm uit.']
+        ]],
+        sections: [
+          ['VOOR JE BEGINT', [
+            ['Locatie', 'sta die toe wanneer de browser erom vraagt. Zonder locatie sta je niet op de kaart.'],
+            ['Scherm', 'draai de telefoon liggend en houd de browser open met het scherm aan. Op de achtergrond stopt het bijwerken.'],
+            ['iPhone', 'Delen → Zet op beginscherm voor volledig scherm. iPhones trillen niet en geluid werkt pas nadat je het scherm hebt aangeraakt.']
+          ]],
+          ['JIJ EN JE TEAM', [
+            ['Kaart', 'je vrienden verschijnen live, met hun looprichting en status. SATELLITE wisselt de kaart, ⌖ GPS centreert op jou.'],
+            ['＋ KILL', 'registreert een kill op de plek waar je staat.'],
+            ['✕ HIT', 'je bent uit. Er start een respawnteller van 5 minuten; tik erop om terug te komen.'],
+            ['✚ MEDIC', 'roept een medic. De anderen krijgen een knop om je te volgen.'],
+            ['SQUAD / STATS', 'wie online is, de afstand tot ieder en de K/D-ranglijst.'],
+            ['Volgen', 'tik op een vriend of markering voor een lijn met afstand en richting.']
+          ]],
+          ['MARKERINGEN', [
+            ['▲ ENEMY  ◆ OBJECTIVE  ◎ REGROUP', 'markeren jouw positie voor iedereen.'],
+            ['Kaart ingedrukt houden', 'zonder te bewegen: menu om markeringen en zones te plaatsen of te wissen.'],
+            ['Houden en slepen', 'markeert een vijand met een kegel in zijn kijkrichting.'],
+            ['⚡ SQUAD ALERT', 'ingedrukt houden om het hele team te waarschuwen.']
+          ]],
+          ['GEREEDSCHAP (ONDERAAN)', [
+            ['📏 Liniaal', 'tik twee punten aan voor afstand en richting.'],
+            ['✏️ Routes', 'teken een pad en verstuur het met SEND.'],
+            ['📐 Raster', 'vakken A1 tot D4, zodat je "vijand in B3" kunt zeggen.'],
+            ['🍞 Sporen', 'waar elke speler is geweest.'],
+            ['🌙 Nacht', 'rood scherm om je nachtzicht te sparen.'],
+            ['🔒 Gevechtsslot', 'vier grote knoppen voor handschoenen. CONTACT markeert een vijand in je looprichting.']
+          ]],
+          ['SLIMME WAARSCHUWINGEN', [
+            ['Eigen vuur', 'waarschuwt als een vriend in de vuurlijn van de gemarkeerde vijand staat.'],
+            ['Stippelcirkels', 'hoe ver een vijand, of een stille vriend, sindsdien kan zijn gekomen.'],
+            ['⊕ Waarschijnlijke vijand', 'verschijnt als twee spelers contact melden en hun richtingen kruisen.'],
+            ['Veilige zone', 'herinnert je eraan het magazijn te verwijderen en het wapen te vergrendelen.']
+          ]],
+          ['WEDSTRIJD (KNOP ⚙)', [
+            ['Timer', '15 tot 60 minuten, voor iedereen gelijk.'],
+            ['Snelle radio', 'vooruit, links flankeren, rechts flankeren, dekking.'],
+            ['Opgeslagen velden', 'bewaar zones, routes en raster van een veld en laad ze de volgende keer.']
+          ]],
+          ['📡 LORA-RADIO (ALLEEN ANDROID-APP)', [
+            ['Verbinding', 'Bluetooth Low Energy tussen telefoon en radio. Geen USB, geen wifi. iPhone, browser en horloge kunnen niet verbinden.'],
+            ['AIRSOFT-W (werkt)', 'het zelfgebouwde LoRa-horloge (ESP32-S3, 868 MHz). Teamgenoten verschijnen zonder internet.'],
+            ['Meshtastic (nog niet)', 'Heltec, T-Beam, T1000-E en RAK verbinden, maar wisselen geen gegevens uit.'],
+            ['Zo verbind je', 'zet Bluetooth aan, zet de radio aan, tik op 📡 LORA en dan CONNECT. Koppelen in de instellingen is niet nodig.']
+          ]],
+          ['OOK IN DE ANDROID-APP', [
+            ['Extra', 'werkt met het scherm uit, Galaxy Watch, offline kaarten, kompaskalibratie, Bluetooth-nabijheid.']
+          ]]
+        ],
+        sosTitle: '🆘 ECHTE SOS — HOORT NIET BIJ HET SPEL',
+        sos: [
+          ['3 seconden vasthouden', 'alleen bij echt letsel of nood. Het hele team krijgt een alarm met jouw positie.'],
+          ['Annuleren', 'alleen jij kunt je SOS annuleren.'],
+          ['Bel 112', 'de app heeft netwerk nodig en de anderen moeten hem open hebben. Het vervangt 112 niet.']
+        ]
+      },
+      fr: {
+        tagline: 'Carte tactique pour ton équipe d’airsoft',
+        joinTitle: 'CRÉER OU REJOINDRE UNE ÉQUIPE',
+        joinHelp: 'Un nouveau nom crée une équipe. Le même nom que tes amis te met avec eux.',
+        nameLabel: 'TON NOM DE CODE',
+        teamLabel: 'NOM DE L’ÉQUIPE',
+        sideLabel: 'TON CAMP',
+        enter: 'ALLER À LA CARTE ▶',
+        invite: '🔗 INVITER DES AMIS',
+        backTop: '▲ REVENIR EN HAUT',
+        needBoth: 'Écris ton nom de code et un nom d’équipe.',
+        copied: 'Lien copié. Colle-le dans le groupe :',
+        copyThis: 'Copie ce lien et envoie-le :',
+        shareText: 'Rejoins mon équipe d’airsoft',
+        appStart: ['AVANT DE COMMENCER', [
+          ['Position', 'autorise-la quand l’application le demande. Sans elle, tu n’apparais pas sur la carte.'],
+          ['Écran', 'tiens le téléphone à l’horizontale. Avec BG GPS dans les réglages, ta position continue écran éteint.']
+        ]],
+        sections: [
+          ['AVANT DE COMMENCER', [
+            ['Position', 'autorise-la quand le navigateur le demande. Sans elle, tu n’apparais pas sur la carte.'],
+            ['Écran', 'tourne le téléphone à l’horizontale et garde le navigateur ouvert, écran allumé. En arrière-plan, la mise à jour s’arrête.'],
+            ['iPhone', 'Partager → Sur l’écran d’accueil pour le plein écran. L’iPhone ne vibre pas et le son ne marche qu’après avoir touché l’écran.']
+          ]],
+          ['TOI ET TON ÉQUIPE', [
+            ['Carte', 'tes amis apparaissent en direct, avec leur direction et leur état. SATELLITE change la carte, ⌖ GPS centre sur toi.'],
+            ['＋ KILL', 'enregistre un kill là où tu es.'],
+            ['✕ HIT', 'tu es éliminé. Un décompte de 5 minutes commence ; touche-le pour revenir.'],
+            ['✚ MEDIC', 'appelle un médic. Les autres reçoivent un bouton pour te suivre.'],
+            ['SQUAD / STATS', 'qui est en ligne, la distance de chacun et le classement K/D.'],
+            ['Suivre', 'touche un ami ou un repère pour voir une ligne avec distance et cap.']
+          ]],
+          ['REPÈRES', [
+            ['▲ ENEMY  ◆ OBJECTIVE  ◎ REGROUP', 'marquent ta position pour tous.'],
+            ['Appui long sur la carte', 'sans bouger : menu pour poser ou effacer des repères et des zones.'],
+            ['Appuyer et glisser', 'marque un ennemi avec un cône dans la direction où il regarde.'],
+            ['⚡ SQUAD ALERT', 'maintiens pour alerter toute l’équipe.']
+          ]],
+          ['OUTILS (EN BAS)', [
+            ['📏 Règle', 'touche deux points pour la distance et le cap.'],
+            ['✏️ Trajets', 'dessine un chemin et envoie-le avec SEND.'],
+            ['📐 Grille', 'secteurs A1 à D4, pour dire « ennemi en B3 ».'],
+            ['🍞 Traces', 'par où chaque joueur est passé.'],
+            ['🌙 Nuit', 'écran rouge pour protéger ta vision nocturne.'],
+            ['🔒 Verrou de combat', 'quatre gros boutons pour les gants. CONTACT marque un ennemi dans ta direction de marche.']
+          ]],
+          ['ALERTES INTELLIGENTES', [
+            ['Tir ami', 't’avertit quand un ami est dans l’axe de l’ennemi que tu as marqué.'],
+            ['Cercles en pointillés', 'jusqu’où un ennemi, ou un ami sans signal, a pu aller depuis.'],
+            ['⊕ Ennemi probable', 'apparaît quand deux joueurs signalent un contact et que leurs directions se croisent.'],
+            ['Zone sûre', 'te rappelle de retirer le chargeur et de mettre la sécurité.']
+          ]],
+          ['PARTIE (BOUTON ⚙)', [
+            ['Chrono', '15 à 60 minutes, partagé par tous.'],
+            ['Radio rapide', 'avancez, contournez à gauche, contournez à droite, couvrez.'],
+            ['Terrains enregistrés', 'garde zones, trajets et grille d’un terrain et recharge-les la prochaine fois.']
+          ]],
+          ['📡 RADIO LORA (APP ANDROID SEULEMENT)', [
+            ['Connexion', 'Bluetooth Low Energy entre le téléphone et la radio. Pas d’USB ni de Wi-Fi. iPhone, navigateur et montre ne peuvent pas se connecter.'],
+            ['AIRSOFT-W (marche)', 'la montre LoRa faite maison (ESP32-S3, 868 MHz). Les coéquipiers apparaissent sans internet.'],
+            ['Meshtastic (pas encore)', 'Heltec, T-Beam, T1000-E et RAK se connectent, mais n’échangent aucune donnée.'],
+            ['Comment se connecter', 'active le Bluetooth, allume la radio, touche 📡 LORA puis CONNECT. Aucun appairage dans les réglages.']
+          ]],
+          ['AUSSI DANS L’APP ANDROID', [
+            ['En plus', 'marche écran éteint, Galaxy Watch, cartes hors ligne, étalonnage de la boussole, proximité Bluetooth.']
+          ]]
+        ],
+        sosTitle: '🆘 VRAI SOS — NE FAIT PAS PARTIE DU JEU',
+        sos: [
+          ['Maintenir 3 secondes', 'seulement pour une vraie blessure ou urgence. Toute l’équipe reçoit une alarme avec ta position.'],
+          ['Annuler', 'toi seul peux annuler ton SOS.'],
+          ['Appeler le 112', 'l’app a besoin de réseau et les autres doivent l’avoir ouverte. Elle ne remplace pas le 112.']
+        ]
+      }
+    };
+
+    // Same rule as the map page, so everybody ends up with the exact same team name.
+    function cleanTeam(value) {
+      return String(value || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
+        .replace(/\s+/g, '-').replace(/[^A-Z0-9_-]/g, '').slice(0, 32);
+    }
+
+    const params = new URLSearchParams(location.search);
+    const asked = params.get('lang');
+    // Inside the Android app this page is the entry screen and talks to the app through LTApp.
+    const app = window.LTApp;
+    const saved = app ? JSON.parse(app.initial()) : {
+      lang: localStorage.getItem('lt_lang'),
+      team: localStorage.getItem('lt_room'),
+      callsign: localStorage.getItem('lt_callsign'),
+      side: localStorage.getItem('lt_team')
+    };
+    let lang = TEXT[asked] ? asked : (TEXT[saved.lang] ? saved.lang : 'en');
+    let side = saved.side || 'ALPHA';
+
+    const nameInput = document.getElementById('name');
+    const teamInput = document.getElementById('team');
+    const msg = document.getElementById('msg');
+    nameInput.value = saved.callsign || '';
+    teamInput.value = cleanTeam(params.get('room')) || saved.team || '';
+
+    function section(title, items, warn) {
+      const card = document.createElement('section');
+      card.className = warn ? 'card warn' : 'card';
+      const h = document.createElement('h2');
+      h.textContent = title;
+      const list = document.createElement('ul');
+      items.forEach(([name, text]) => {
+        const li = document.createElement('li');
+        const b = document.createElement('b');
+        b.textContent = name;
+        li.append(b, ' — ' + text);
+        list.appendChild(li);
+      });
+      card.append(h, list);
+      return card;
+    }
+
+    // The app translates its buttons, so the guide has to name them the same way.
+    const BUTTONS = ['＋ KILL', '✕ HIT', '✚ MEDIC', 'SQUAD / STATS', '▲ ENEMY', '◆ OBJECTIVE', '◎ REGROUP',
+      '⚡ SQUAD ALERT', 'SATELLITE', 'CONNECT', 'CONTACT', 'SEND'];
+
+    function inAppWords(text) {
+      if (!app) return text;
+      return BUTTONS.reduce((out, key) => out.replaceAll(key, app.word(lang, key)), text);
+    }
+
+    function guideSections(t) {
+      // Inside the app, drop the browser setup and the "also in the Android app" card.
+      const list = app ? [t.appStart, ...t.sections.slice(1, -1)] : t.sections;
+      return list.map(([title, items]) => section(title, items.map(([name, text]) => [inAppWords(name), inAppWords(text)])));
+    }
+
+    function render() {
+      const t = TEXT[lang];
+      document.documentElement.lang = lang;
+      localStorage.setItem('lt_lang', lang);
+      document.querySelectorAll('[data-t]').forEach(el => el.textContent = t[el.dataset.t]);
+      Object.keys(TEXT).forEach(code => document.getElementById('lang-' + code).classList.toggle('on', lang === code));
+      document.querySelectorAll('[data-side]').forEach(b => b.classList.toggle('on', b.dataset.side === side));
+      const guide = document.getElementById('guide');
+      guide.replaceChildren(section(t.sosTitle, t.sos, true), ...guideSections(t));
+      msg.textContent = '';
+    }
+
+    function save() {
+      const name = nameInput.value.trim().toUpperCase();
+      const team = cleanTeam(teamInput.value);
+      nameInput.classList.toggle('bad', !name);
+      teamInput.classList.toggle('bad', !team);
+      if (!name || !team) {
+        msg.textContent = TEXT[lang].needBoth;
+        return null;
+      }
+      teamInput.value = team;
+      localStorage.setItem('lt_callsign', name);
+      localStorage.setItem('lt_room', team);
+      localStorage.setItem('lt_team', side);
+      return team;
+    }
+
+    document.getElementById('joinForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const team = save();
+      if (!team) return;
+      if (app) {
+        app.enter(nameInput.value.trim().toUpperCase(), team, side, lang);
+        return;
+      }
+      localStorage.setItem('lt_onboarded', '1');
+      location.href = 'index.html';
+    });
+
+    document.getElementById('invite').addEventListener('click', async () => {
+      const team = save();
+      if (!team) return;
+      if (app) {
+        app.share(`${TEXT[lang].shareText}: ${team} (Logan Tech Airsoft)`);
+        return;
+      }
+      const link = new URL('./', location.href).href + '?room=' + encodeURIComponent(team) + (lang === 'en' ? '' : '&lang=' + lang);
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'Logan Tech Airsoft', text: TEXT[lang].shareText, url: link });
+          return;
+        } catch (e) {
+          if (e.name === 'AbortError') return;
+        }
+      }
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(link);
+        copied = true;
+      } catch { }
+      msg.textContent = `${TEXT[lang][copied ? 'copied' : 'copyThis']} ${link}`;
+    });
+
+    document.querySelectorAll('[data-side]').forEach(b => b.addEventListener('click', () => {
+      side = b.dataset.side;
+      render();
+    }));
+    Object.keys(TEXT).forEach(code => document.getElementById('lang-' + code).addEventListener('click', () => {
+      lang = code;
+      render();
+    }));
+    document.getElementById('backTop').addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
+    render();
+  </script>
+</body>
+
+</html>

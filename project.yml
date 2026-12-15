@@ -8,8 +8,8 @@ options:
 
 settings:
   base:
-    MARKETING_VERSION: "1.8.1"
-    CURRENT_PROJECT_VERSION: "12"
+    MARKETING_VERSION: "1.9.0"
+    CURRENT_PROJECT_VERSION: "20"
     SWIFT_VERSION: "5.9"
     TARGETED_DEVICE_FAMILY: "1"
     INFOPLIST_KEY_CFBundleDisplayName: "Logan Airsoft"
@@ -23,6 +23,8 @@ targets:
     sources:
       - path: Sources
       - path: Resources/Assets.xcassets
+      - path: Resources/hud
+        type: folder
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.atisoft.airsofttac
@@ -56,10 +58,14 @@ targets:
         UIBackgroundModes:
           - location
           - audio
+        NSBonjourServices:
+          - "_lt-airsoft._tcp"
+          - "_lt-airsoft._udp"
         NSLocationWhenInUseUsageDescription: "Logan Tech Airsoft uses your GPS position to show you and your squad live on the tactical map."
         NSLocationAlwaysUsageDescription: "Logan Tech Airsoft keeps updating your squad GPS position and SOS status while your iPhone screen is off in your pouch."
         NSLocationAlwaysAndWhenInUseUsageDescription: "Logan Tech Airsoft keeps updating your squad GPS position and SOS status while your iPhone screen is off in your pouch."
         NSMicrophoneUsageDescription: "Logan Tech Airsoft uses the microphone when you hold the PTT button to talk to your squad."
         NSMotionUsageDescription: "Logan Tech Airsoft uses motion and compass sensors for heading direction and fall/man-down safety alerts."
-        NSBluetoothAlwaysUsageDescription: "Logan Tech Airsoft uses Bluetooth for tactical radar and LoRa accessories."
-        NSLocalNetworkUsageDescription: "Logan Tech Airsoft uses the local network for squad tactical sync."
+        NSBluetoothAlwaysUsageDescription: "Logan Tech Airsoft uses Bluetooth Low Energy to connect to LoRa tactical radios (AIRSOFT-W / Meshtastic) and the BT proximity radar."
+        NSBluetoothPeripheralUsageDescription: "Logan Tech Airsoft uses Bluetooth Low Energy for LoRa tactical radios and proximity radar."
+        NSLocalNetworkUsageDescription: "Logan Tech Airsoft uses peer-to-peer Wi-Fi and Bluetooth for offline squad voice without internet."

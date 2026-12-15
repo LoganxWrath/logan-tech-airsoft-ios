@@ -1,4 +1,3 @@
-import Network
 import SwiftUI
 import UIKit
 import WebKit
@@ -7,77 +6,24 @@ struct TacticalWebContainerView: View {
     @StateObject private var controller = TacticalWebController()
 
     var body: some View {
-        ZStack {
-            TacticalWebViewRepresentable(controller: controller)
-                .ignoresSafeArea()
-
-            if let errorMessage = controller.offlineBootError {
-                VStack(spacing: 16) {
-                    Text("LOGAN TECH AIRSOFT")
-                        .font(.system(size: 20, weight: .bold, design: .monospaced))
-                        .tracking(3)
-                        .foregroundColor(Color(red: 0.78, green: 0.52, blue: 0.29))
-
-                    Text(errorMessage)
-                        .font(.system(size: 14, weight: .medium, design: .monospaced))
-                        .foregroundColor(Color(red: 0.89, green: 0.84, blue: 0.71))
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 28)
-
-                    Button(action: { controller.reload() }) {
-                        Text("↻ RETRY CONNECTION")
-                            .font(.system(size: 14, weight: .bold, design: .monospaced))
-                            .padding(.horizontal, 20)
-                            .padding(.vertical, 12)
-                            .background(Color(red: 0.16, green: 0.20, blue: 0.13))
-                            .foregroundColor(Color(red: 0.52, green: 0.80, blue: 0.09))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .stroke(Color(red: 0.29, green: 0.36, blue: 0.23), lineWidth: 1)
-                            )
-                            .cornerRadius(8)
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(red: 10.0 / 255.0, green: 13.0 / 255.0, blue: 9.0 / 255.0))
-            }
-        }
+        TacticalWebViewRepresentable(controller: controller)
+            .ignoresSafeArea()
     }
 }
 
 final class TacticalWebController: NSObject, ObservableObject {
-    @Published var offlineBootError: String?
     weak var webView: WKWebView?
-    private let pathMonitor = NWPathMonitor()
-    private var hasNetworkPath = true
-
-    override init() {
-        super.init()
-        pathMonitor.pathUpdateHandler = { [weak self] path in
-            self?.hasNetworkPath = (path.status == .satisfied)
-        }
-        pathMonitor.start(queue: DispatchQueue.global(qos: .utility))
-    }
-
-    deinit {
-        pathMonitor.cancel()
-    }
 
     func loadInitial(in webView: WKWebView) {
         self.webView = webView
+        LocalBundleServer.shared.ensureRunning()
+        LocalBundleServer.shared.attach(webView: webView)
         LocationAndSensorBridge.shared.attach(webView: webView)
+        CoreBluetoothBridge.shared.attach(webView: webView)
+        MultipeerVoiceBridge.shared.attach(webView: webView)
 
-        let policy: URLRequest.CachePolicy = hasNetworkPath
-            ? .useProtocolCachePolicy
-            : .returnCacheDataElseLoad
-        let request = URLRequest(url: RuntimeConfig.webAppURL, cachePolicy: policy, timeoutInterval: 20)
+        let request = URLRequest(url: LocalBundleServer.shared.rootURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
         webView.load(request)
-    }
-
-    func reload() {
-        offlineBootError = nil
-        guard let webView else { return }
-        loadInitial(in: webView)
     }
 }
 
@@ -139,7 +85,6 @@ struct TacticalWebViewRepresentable: UIViewRepresentable {
             self.controller = controller
         }
 
-        // MARK: - WKScriptMessageHandler (JS -> Swift native bridges)
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
             guard message.name == "loganBridge",
                   let body = message.body as? [String: Any],
@@ -161,21 +106,55 @@ struct TacticalWebViewRepresentable: UIViewRepresentable {
                     HapticsBridge.shared.vibrate(patternMs: [single])
                 }
 
+            case "persistStorage":
+                if let key = body["key"] as? String {
+                    let val = body["value"] as? String
+                    InjectedBridgeJS.persistKey(key, value: val)
+                }
+
             case "syncSession":
                 BackgroundFirebaseSync.shared.updateSession(from: body)
                 if let saverStr = body["lt_saver"] as? String {
                     LocationAndSensorBridge.shared.setPowerSaver(saverStr == "1")
                 }
+                MultipeerVoiceBridge.shared.updateSessionContext(
+                    room: (body["lt_room"] as? String) ?? "ALFA-42",
+                    code: (body["lt_code"] as? String) ?? "",
+                    team: (body["lt_team"] as? String) ?? "ALPHA",
+                    playerId: (body["lt_pid"] as? String) ?? ""
+                )
 
             case "batteryQuery":
                 LocationAndSensorBridge.shared.pushBatteryToWeb()
+
+            case "loraToggle":
+                CoreBluetoothBridge.shared.toggleLora()
+
+            case "loraSync":
+                CoreBluetoothBridge.shared.syncToLora(dict: body)
+
+            case "btRadarToggle":
+                CoreBluetoothBridge.shared.toggleBtRadar()
+
+            case "btRadarIgnoreSquad":
+                CoreBluetoothBridge.shared.ignoreSquadWithin10m()
+
+            case "btRadarClearIgnored":
+                CoreBluetoothBridge.shared.clearIgnoredSquad()
+
+            case "cacheMap":
+                let lat = (body["lat"] as? NSNumber)?.doubleValue ?? 0.0
+                let lng = (body["lng"] as? NSNumber)?.doubleValue ?? 0.0
+                LocalBundleServer.shared.cacheOfflineRegion(centerLat: lat, centerLng: lng)
+
+            case "meshSendVoice":
+                MultipeerVoiceBridge.shared.broadcastVoice(from: body)
 
             default:
                 break
             }
         }
 
-        // MARK: - WKUIDelegate (Silent auto-grant for Microphone + Compass/Motion inside native app)
         func webView(
             _ webView: WKWebView,
             requestMediaCapturePermissionFor origin: WKSecurityOrigin,
@@ -232,7 +211,6 @@ struct TacticalWebViewRepresentable: UIViewRepresentable {
             rootVC.present(alert, animated: true)
         }
 
-        // MARK: - WKNavigationDelegate (tel:112, external links, offline fallback)
         func webView(
             _ webView: WKWebView,
             decidePolicyFor navigationAction: WKNavigationAction,
@@ -252,7 +230,7 @@ struct TacticalWebViewRepresentable: UIViewRepresentable {
 
             if (scheme == "http" || scheme == "https"),
                navigationAction.navigationType == .linkActivated,
-               url.host != RuntimeConfig.webAppURL.host {
+               url.host != "127.0.0.1" && url.host != "localhost" {
                 UIApplication.shared.open(url)
                 decisionHandler(.cancel)
                 return
@@ -262,25 +240,8 @@ struct TacticalWebViewRepresentable: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            DispatchQueue.main.async {
-                self.controller.offlineBootError = nil
-            }
             LocationAndSensorBridge.shared.pushCurrentLocationToWeb()
             LocationAndSensorBridge.shared.pushBatteryToWeb()
-        }
-
-        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-            let nsErr = error as NSError
-            if nsErr.code == NSURLErrorCancelled { return }
-            // Attempt cached disk load once before showing tactical offline screen
-            let cachedReq = URLRequest(url: RuntimeConfig.webAppURL, cachePolicy: .returnCacheDataDontLoad, timeoutInterval: 10)
-            if URLCache.shared.cachedResponse(for: cachedReq) != nil {
-                webView.load(cachedReq)
-                return
-            }
-            DispatchQueue.main.async {
-                self.controller.offlineBootError = "NO NETWORK SIGNAL — OPEN ONCE WITH INTERNET TO CACHE THE TACTICAL HUD."
-            }
         }
     }
 }

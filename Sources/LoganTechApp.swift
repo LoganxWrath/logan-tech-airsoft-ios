@@ -4,7 +4,6 @@ import UIKit
 import UserNotifications
 
 enum RuntimeConfig {
-    static let webAppURL = URL(string: "https://logan-tech-airsoft.web.app/")!
     static let defaultFirebaseURL = "https://logan-tech-airsoft-default-rtdb.europe-west1.firebasedatabase.app"
     static let firebaseWebApiKey = "AIzaSyBdmfbBG1laNTrpYCCYB7rqWjM9tBVF1Rw"
 
@@ -33,18 +32,18 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         application.isIdleTimerDisabled = true
         UIDevice.current.isBatteryMonitoringEnabled = true
 
+        LocalBundleServer.shared.ensureRunning()
         configureAudioSession()
         configureNotifications()
 
         LocationAndSensorBridge.shared.start()
+        MultipeerVoiceBridge.shared.start()
         return true
     }
 
     private func configureAudioSession() {
         let session = AVAudioSession.sharedInstance()
         do {
-            // Plays SOS alarms and incoming squad PTT voice even when the physical silent switch is on,
-            // while supporting hold-to-talk microphone capture and Bluetooth headsets/earpieces.
             try session.setCategory(
                 .playAndRecord,
                 mode: .default,
@@ -64,7 +63,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         center.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
     }
 
-    // Show critical tactical alerts (SOS / Squad Order) even if a banner arrives right on transition.
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
@@ -94,6 +92,7 @@ struct LoganTechApp: App {
             switch newPhase {
             case .active:
                 UIApplication.shared.isIdleTimerDisabled = true
+                LocalBundleServer.shared.ensureRunning()
                 LocationAndSensorBridge.shared.setBackgroundState(false)
                 BackgroundFirebaseSync.shared.stopBackgroundPolling()
             case .background:

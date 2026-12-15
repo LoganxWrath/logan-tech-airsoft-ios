@@ -1,0 +1,100 @@
+/* Skins (see skins.js). Colours come from CSS variables; these rules add shapes, lettering,
+   textures and the map darkening. Map markings are never filtered. */
+
+.leaflet-tile-pane { filter: var(--tile-filter, none); }
+/* Dark map: street map inverted, hues turned back so parks stay green and water blue */
+.tiles-dark { filter: invert(1) hue-rotate(180deg) brightness(.9); }
+
+/* Panels follow the opacity chosen in the settings. */
+.top-bar, .side-panel, .zoom-btn {
+  background: color-mix(in srgb, var(--surface) calc(var(--panel-alpha, 1) * 100%), transparent) !important;
+}
+
+/* Action buttons take their colours from the skin. */
+.mil-btn { background: var(--olive); color: var(--on-olive); }
+.mil-btn.hit { background: var(--hit-idle); color: var(--on-hit-idle); }
+.mil-btn.hit.active { background: var(--red); color: #fff; }
+.mil-btn.enemy { background: var(--enemy); color: var(--on-enemy); border-color: var(--red); }
+.mil-btn.obj { background: var(--objective); color: var(--on-objective); }
+.mil-btn.regrp { background: var(--regroup); color: var(--on-regroup); }
+.mil-btn.alert { background: var(--alert); color: var(--on-alert); border-color: var(--alert-edge); }
+#dVal { color: var(--deaths) !important; }
+#kVal { color: var(--sand) !important; }
+.score-box { border-color: var(--green); }
+.seg-btn.active-alive { background: color-mix(in srgb, var(--green) 25%, transparent); }
+.seg-btn.active-medic { background: color-mix(in srgb, var(--amber) 25%, transparent); }
+.modal-box { background: var(--dialog); }
+input.mil-in, .list-item { background: var(--dialog-surface); }
+.chip.sel { background: var(--olive); color: var(--on-olive); border-color: var(--bronze); }
+
+/* Lettering */
+body[data-font="condensed"] { font-family: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif-condensed, sans-serif; }
+body[data-font="condensed"] .chip, body[data-font="condensed"] .mil-btn { letter-spacing: .8px; }
+body[data-font="light"] { font-family: -apple-system, "Helvetica Neue", Roboto, "Segoe UI", sans-serif; }
+body[data-font="light"] * { font-weight: 500 !important; }
+body[data-font="light"] .chip, body[data-font="light"] .mil-btn { letter-spacing: 1.5px; }
+
+/* Button and panel shapes */
+body:not([data-shape="cut"]) :is(.top-bar, .chip, .zoom-btn, .side-panel, .mil-btn) { clip-path: none; }
+body[data-shape="sharp"] :is(.chip, .zoom-btn, .mil-btn, .seg-bar, .score-box) { border-radius: 1px; }
+body[data-shape="round"] :is(.chip, .zoom-btn, .mil-btn, .seg-bar, .seg-btn, .score-box, .badge) { border-radius: 9px; }
+body[data-shape="round"] :is(.top-bar, .side-panel, .modal-box) { border-radius: 16px; }
+body[data-shape="pill"] :is(.chip, .zoom-btn, .mil-btn, .seg-bar, .seg-btn, .score-box, .badge) { border-radius: 999px; }
+body[data-shape="pill"] :is(.top-bar, .side-panel, .modal-box) { border-radius: 22px; }
+body[data-shape="leaf"] :is(.chip, .zoom-btn, .mil-btn, .score-box) { border-radius: 45% 12% 45% 12% / 45% 12% 45% 12%; }
+body[data-shape="leaf"] :is(.top-bar, .side-panel, .modal-box) { border-radius: 18px 4px 18px 4px; }
+body[data-shape="hex"] :is(.chip, .zoom-btn, .mil-btn, .score-box) {
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+}
+body[data-shape="hex"] :is(.top-bar, .side-panel) {
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+}
+body[data-skin="pixel"] :is(.top-bar, .side-panel) { border-width: 3px; box-shadow: 0 0 0 3px #0C0E0C; }
+body[data-skin="pixel"] :is(.chip, .mil-btn) { box-shadow: inset -3px -3px 0 rgba(0,0,0,.4), inset 3px 3px 0 rgba(255,255,255,.15); }
+body[data-skin="holo"] :is(.top-bar, .side-panel) { box-shadow: 0 0 18px rgba(185,216,169,.45), inset 0 0 14px rgba(185,216,169,.25); backdrop-filter: blur(6px); }
+body[data-skin="minimal"] :is(.top-bar, .side-panel) { border-color: transparent; }
+
+/* Jet HUD: corner brackets instead of full borders */
+body[data-shape="brackets"] :is(.chip, .zoom-btn, .mil-btn) {
+  border-color: transparent;
+  background-image:
+    linear-gradient(var(--bronze), var(--bronze)), linear-gradient(var(--bronze), var(--bronze)),
+    linear-gradient(var(--bronze), var(--bronze)), linear-gradient(var(--bronze), var(--bronze)),
+    linear-gradient(var(--bronze), var(--bronze)), linear-gradient(var(--bronze), var(--bronze)),
+    linear-gradient(var(--bronze), var(--bronze)), linear-gradient(var(--bronze), var(--bronze));
+  background-size: 9px 2px, 2px 9px, 9px 2px, 2px 9px, 9px 2px, 2px 9px, 9px 2px, 2px 9px;
+  background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%;
+  background-repeat: no-repeat;
+}
+
+/* Panel textures */
+body[data-pattern="hazard"] :is(.top-bar, .side-panel) { border-top: 5px solid; border-image: repeating-linear-gradient(-45deg, var(--red) 0 8px, #111 8px 16px) 5; }
+body[data-pattern="net"] :is(.top-bar, .side-panel) {
+  background-image: repeating-linear-gradient(45deg, rgba(143,181,129,.18) 0 2px, transparent 2px 16px),
+    repeating-linear-gradient(-45deg, rgba(71,77,72,.3) 0 2px, transparent 2px 16px) !important;
+}
+body[data-pattern="scan"] :is(.top-bar, .side-panel) { background-image: repeating-linear-gradient(rgba(185,216,169,.07) 0 1px, transparent 1px 4px) !important; }
+body[data-pattern="dots"] :is(.top-bar, .side-panel) { background-image: radial-gradient(rgba(143,181,129,.14) 3px, transparent 3.5px) !important; background-size: 18px 15px !important; }
+
+/* Settings: skin picker */
+.skin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.skin-card { background: #3C4A35; border: 1px solid rgba(255,255,255,.3); border-radius: 6px; padding: 6px; cursor: pointer; font: inherit; color: #fff; text-align: left; }
+.skin-card.on { border: 3px solid #B9D8A9; }
+.skin-prev { padding: 6px; display: flex; flex-direction: column; gap: 4px; border-radius: 3px; }
+.skin-prev[data-shape="round"] { border-radius: 10px; } .skin-prev[data-shape="pill"] { border-radius: 14px; }
+.skin-row { display: flex; gap: 4px; }
+.skin-prev span { flex: 1; text-align: center; font-size: 8px; font-weight: 700; padding: 4px 0; border-radius: 2px; }
+.skin-prev[data-shape="round"] span { border-radius: 6px; } .skin-prev[data-shape="pill"] span { border-radius: 999px; }
+.skin-prev[data-shape="hex"] span { clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 6px 100%, 0 50%); }
+.skin-prev .skin-sos { color: #fff; }
+.skin-name { font-size: 11px; font-weight: 700; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skin-note { font-size: 10px; color: var(--muted); margin-top: 6px; }
+
+/* Readable titles even when a skin has no edge colour; one-line buttons. */
+.room-id { color: var(--title) !important; }
+.mil-btn { white-space: nowrap; letter-spacing: .3px !important; overflow: hidden; text-overflow: ellipsis; }
+#timerBadge { background: color-mix(in srgb, var(--surface) calc(var(--panel-alpha, 1) * 100%), transparent); color: var(--sand); border-color: var(--bronze); }
+/* Upright the web has six top buttons: two even rows of three. */
+/* Upright: CONNECT, MAP, GAME and ⚙ on one row (an open menu adds its own row under them). */
+@media (orientation: portrait) { .top-bar { grid-template-columns: repeat(4, 1fr) !important; } }
+@media (orientation: portrait) { .side-panel > .mil-btn.alert { font-size: 10px; letter-spacing: 0 !important; } }

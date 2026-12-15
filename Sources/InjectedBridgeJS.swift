@@ -1,6 +1,44 @@
 import Foundation
 
 enum InjectedBridgeJS {
+    private static let persistedPrefix = "lt_ud_"
+
+    static func persistKey(_ key: String, value: String?) {
+        guard key.hasPrefix("lt_") else { return }
+        let udKey = persistedPrefix + key
+        if let value {
+            UserDefaults.standard.set(value, forKey: udKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: udKey)
+        }
+    }
+
+    private static func buildRestoreStorageJS() -> String {
+        let dict = UserDefaults.standard.dictionaryRepresentation()
+        var entries: [String: String] = [:]
+        for (k, v) in dict where k.hasPrefix(persistedPrefix) {
+            if let str = v as? String {
+                let jsKey = String(k.dropFirst(persistedPrefix.count))
+                entries[jsKey] = str
+            }
+        }
+        guard !entries.isEmpty,
+              let jsonData = try? JSONSerialization.data(withJSONObject: entries),
+              let jsonStr = String(data: jsonData, encoding: .utf8) else {
+            return ""
+        }
+        return """
+        try {
+          var savedUd = \(jsonStr);
+          Object.keys(savedUd).forEach(function(k) {
+            if (localStorage.getItem(k) === null) {
+              localStorage.setItem(k, savedUd[k]);
+            }
+          });
+        } catch (_) {}
+        """
+    }
+
     static func buildScript(isCIMode: Bool, isCIAdvanced: Bool, ciLanguage: String?) -> String {
         let ciFlag = isCIMode ? "true" : "false"
         let ciModeValue = isCIAdvanced ? "adv" : "base"
@@ -10,6 +48,7 @@ enum InjectedBridgeJS {
         } else {
             ciLangJS = ""
         }
+        let restoreJS = isCIMode ? "" : buildRestoreStorageJS()
 
         return """
         (function() {
@@ -25,7 +64,8 @@ enum InjectedBridgeJS {
             } catch (_) {}
           }
 
-          // 1. CI safe mode: never touch the production Firebase database during automated Simulator runs.
+          \(restoreJS)
+
           var IS_CI = \(ciFlag);
           try {
             if (IS_CI) {
@@ -37,7 +77,6 @@ enum InjectedBridgeJS {
               localStorage.setItem('lt_mode', '\(ciModeValue)');
               \(ciLangJS)
             }
-            // Hide the Safari-only permission banner inside the native iOS app.
             localStorage.setItem('lt_iostip', '1');
             localStorage.setItem('lt_compass', 'granted');
           } catch (_) {}
@@ -53,7 +92,7 @@ enum InjectedBridgeJS {
           injectHideStyle();
           document.addEventListener('DOMContentLoaded', injectHideStyle, { once: true });
 
-          // 2. Native GPS bridge replacing navigator.geolocation (no repeated Safari prompts, works in background).
+          // Native GPS bridge replacing navigator.geolocation
           var geoWatchers = {};
           var geoOnceQueue = [];
           var nextWatchId = 1;
@@ -148,8 +187,7 @@ enum InjectedBridgeJS {
             navigator.geolocation = nativeGeolocation;
           }
 
-          // 3. Compass & Motion: remove requestPermission so web-pwa starts listening immediately without pop-ups,
-          //    and trigger the saved native WebKit permission hook on first tap (auto-granted by WKUIDelegate).
+          // Compass & Motion silent auto-grant
           var origOrientReq = (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function')
             ? DeviceOrientationEvent.requestPermission.bind(DeviceOrientationEvent)
             : null;
@@ -182,7 +220,6 @@ enum InjectedBridgeJS {
             window.addEventListener(ev, activateMotionOnFirstGesture, true);
           });
 
-          // Native CLHeading fallback so the player's cone points accurately even before the first screen tap.
           window.__ltNativeHeading = function(deg) {
             if (typeof deg !== 'number' || isNaN(deg) || deg < 0) return;
             if (typeof window.applyHeading === 'function') {
@@ -190,7 +227,7 @@ enum InjectedBridgeJS {
             }
           };
 
-          // 4. Tactical vibration polyfill (Core Haptics on iPhone).
+          // Core Haptics vibration polyfill
           navigator.vibrate = function(pattern) {
             var arr = [];
             if (typeof pattern === 'number') {
@@ -206,7 +243,7 @@ enum InjectedBridgeJS {
             return true;
           };
 
-          // 5. Battery polyfill so squadmates see the iPhone operator's battery percentage.
+          // Native Battery polyfill
           var batteryObj = {
             level: 1.0,
             charging: false,
@@ -234,7 +271,7 @@ enum InjectedBridgeJS {
             return Promise.resolve(batteryObj);
           };
 
-          // 6. Session sync to Swift so background GPS + SOS/Order notifications use the exact room & token.
+          // Mirror localStorage lt_* keys to iOS UserDefaults + sync background/mesh session
           function syncSessionToNative() {
             try {
               postNative({
@@ -243,6 +280,7 @@ enum InjectedBridgeJS {
                 lt_pid: localStorage.getItem('lt_pid') || '',
                 lt_callsign: localStorage.getItem('lt_callsign') || 'GHOST',
                 lt_team: localStorage.getItem('lt_team') || 'ALPHA',
+                lt_code: localStorage.getItem('lt_code') || '',
                 lt_refresh: localStorage.getItem('lt_refresh') || '',
                 lt_fb: localStorage.getItem('lt_fb') || '',
                 lt_saver: localStorage.getItem('lt_saver') || '0',
@@ -256,7 +294,15 @@ enum InjectedBridgeJS {
             Storage.prototype.setItem = function(k, v) {
               origSetItem.call(this, k, v);
               if (typeof k === 'string' && k.indexOf('lt_') === 0) {
+                postNative({ type: 'persistStorage', key: k, value: String(v) });
                 syncSessionToNative();
+              }
+            };
+            var origRemoveItem = Storage.prototype.removeItem;
+            Storage.prototype.removeItem = function(k) {
+              origRemoveItem.call(this, k);
+              if (typeof k === 'string' && k.indexOf('lt_') === 0) {
+                postNative({ type: 'persistStorage', key: k, value: null });
               }
             };
           } catch (_) {}

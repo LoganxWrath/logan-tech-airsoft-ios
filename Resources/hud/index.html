@@ -1,0 +1,4122 @@
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Logan Airsoft" />
+  <meta name="theme-color" content="#0A0D09" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <title>Logan Tech Airsoft — Tactical EUD</title>
+  <script>
+    // The intro page comes before the map, only the first time on this phone.
+    if (!localStorage.getItem('lt_onboarded')) {
+      window.LT_LEAVING = true;
+      location.replace('intro.html' + location.search);
+    }
+  </script>
+  <link rel="stylesheet" href="leaflet.css" />
+  <script src="leaflet.js"></script>
+  <script src="fieldmap.js"></script>
+  <style>
+    :root {
+      --bg: #0A0D09;
+      --surface: rgba(17, 22, 16, 0.94);
+      --olive: #283320;
+      --olive-light: #4A5C3B;
+      --bronze: #C8844A;
+      --bronze-dark: #6E4523;
+      --sand: #E2D5B5;
+      --muted: #8C9484;
+      --green: #84CC16;
+      --red: #DC2626;
+      --amber: #D97706;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--sand);
+      font-family: 'SF Mono', Consolas, 'Courier New', monospace;
+    }
+
+    #map {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #0A0D09;
+      z-index: 1;
+    }
+
+    .field-label {
+      background: rgba(10, 13, 9, 0.85);
+      color: #fff;
+      border: 1px solid #c026d3;
+      font: 700 11px monospace;
+      padding: 1px 5px;
+    }
+
+    .leaflet-control-attribution,
+    .leaflet-control-zoom {
+      display: none !important;
+    }
+
+    /* Splash Screen */
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      transition: opacity 0.4s ease;
+    }
+
+    #splash.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #splash img {
+      width: min(44vh, 220px);
+      height: auto;
+    }
+
+    #splash .stitle {
+      color: var(--bronze);
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 2px;
+    }
+
+    #splash .ssub {
+      color: var(--sand);
+      font-size: 11px;
+      letter-spacing: 1.4px;
+      margin-top: 4px;
+    }
+
+    /* Safe-Area HUD Container */
+    .hud-layer {
+      position: fixed;
+      inset: env(safe-area-inset-top, 6px) env(safe-area-inset-right, 8px) env(safe-area-inset-bottom, 6px) env(safe-area-inset-left, 8px);
+      z-index: 500;
+      pointer-events: none;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hud-layer * {
+      pointer-events: auto;
+    }
+
+    .left-area {
+      flex: 1;
+      position: relative;
+      pointer-events: none !important;
+    }
+
+    .left-area>* {
+      pointer-events: auto;
+    }
+
+    /* Top Military Command Bar */
+    .top-stack {
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-width: 100%;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--surface);
+      border: 1.2px solid var(--bronze);
+      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+      padding: 6px 10px;
+    }
+
+    .room-id {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--bronze);
+      cursor: pointer;
+    }
+
+    .net-sub {
+      font-size: 9px;
+      color: var(--green);
+    }
+
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--bronze-dark);
+      color: var(--sand);
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 5px 8px;
+      cursor: pointer;
+      clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+    }
+
+    .chip:active {
+      filter: brightness(1.3);
+    }
+
+    .sub-badges {
+      display: flex;
+      gap: 6px;
+    }
+
+    .badge {
+      background: var(--surface);
+      border: 1px solid var(--bronze);
+      color: var(--sand);
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3px 9px;
+      display: none;
+    }
+
+    .badge.show {
+      display: inline-block;
+    }
+
+    /* Bottom-Center Military Zoom Controls */
+    .zoom-row {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 24px;
+    }
+
+    .zoom-btn {
+      width: 44px;
+      height: 44px;
+      background: var(--surface);
+      border: 1.5px solid var(--bronze);
+      color: var(--sand);
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+    }
+
+    .zoom-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Toast Banner */
+    #toast {
+      position: absolute;
+      bottom: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bronze);
+      color: var(--bg);
+      border: 1px solid var(--sand);
+      padding: 6px 14px;
+      font-size: 11px;
+      font-weight: 900;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+    }
+
+    /* Right Chest Rig Side Command Panel */
+    .side-panel {
+      width: 215px;
+      height: 100%;
+      background: var(--surface);
+      border: 1.5px solid var(--bronze);
+      clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      overflow-y: auto;
+    }
+
+    .side-panel.hidden {
+      display: none;
+    }
+
+    .sp-row {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .score-box {
+      flex: 1;
+      background: var(--bg);
+      border: 1.2px solid var(--green);
+      padding: 6px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .mil-btn {
+      flex: 1;
+      height: 36px;
+      border: 1.4px solid var(--bronze);
+      background: var(--olive);
+      color: var(--sand);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+    }
+
+    .mil-btn:active {
+      transform: scale(0.96);
+    }
+
+    .mil-btn.hit {
+      background: #331111;
+      border-color: var(--red);
+      color: #fecaca;
+    }
+
+    .mil-btn.hit.active {
+      background: var(--red);
+      color: #000;
+    }
+
+    .mil-btn.enemy {
+      background: #331111;
+      border-color: #b91c1c;
+      color: #fecaca;
+      flex: none;
+      width: 100%;
+      height: 34px;
+    }
+
+    .mil-btn.obj {
+      background: #2e2214;
+      border-color: var(--bronze);
+      color: var(--sand);
+      flex: none;
+      width: 100%;
+      height: 34px;
+    }
+
+    .mil-btn.regrp {
+      background: var(--olive);
+      border-color: var(--olive-light);
+      color: #d9f99d;
+      flex: none;
+      width: 100%;
+      height: 34px;
+    }
+
+    .mil-btn.alert {
+      background: #6b240c;
+      border-color: #ea580c;
+      color: #ffedd5;
+      flex: none;
+      width: 100%;
+      height: 36px;
+    }
+
+    .mil-btn.sos-hold,
+    .chip.sos-hold {
+      flex: none;
+      background: #450a0a linear-gradient(#dc2626, #dc2626) no-repeat 0 0 / 0% 100%;
+      border: 1.6px solid #dc2626;
+      color: #fef2f2;
+      touch-action: none;
+      -webkit-touch-callout: none;
+    }
+
+    .mil-btn.sos-hold {
+      width: 100%;
+      height: 36px;
+    }
+
+    .sos-hold.holding {
+      background-size: 100% 100%;
+      transition: background-size 3s linear;
+    }
+
+    #warnStack {
+      position: fixed;
+      top: var(--below-top, 52px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: max-content;
+      max-width: 94vw;
+    }
+
+    #ffWarning,
+    #sosBanner {
+      display: none;
+      color: #fff;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    #ffWarning {
+      background: #dc2626;
+      border: 2px solid #fff;
+      padding: 9px 16px;
+      font-size: 13px;
+    }
+
+    /* Location pop-up: under the SOS banner and the combat lock, over everything else on the map. */
+    #gpsPopup {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2800;
+      background: rgba(0, 0, 0, 0.75);
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .gps-box {
+      width: min(100%, 460px);
+      max-height: 100%;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      background: #1c1206;
+      border: 2px solid #d97706;
+      color: #fde68a;
+      padding: 14px;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    #gpsTitle {
+      font-size: 15px;
+    }
+
+    .gps-box .mil-btn {
+      flex: none;
+      width: 100%;
+      height: 46px;
+      font-size: 14px;
+      background: #d97706;
+      border-color: #fde68a;
+      color: #000;
+    }
+
+    .gps-box .chip {
+      flex: none;
+    }
+
+    #btnGps.no-fix,
+    #m-connect.no-fix {
+      border-color: #d97706;
+      color: #fbbf24;
+    }
+
+    /* ===== Modes (same as the Android app): ADVANCED-only items carry data-adv ===== */
+    body:not(.adv) [data-adv] {
+      display: none !important;
+    }
+
+    /* Top-bar menus CONNECT / MAP / GAME: an open one adds a row and pushes the rest down */
+    .menu-row {
+      display: none;
+      flex-basis: 100%;
+      gap: 6px;
+    }
+
+    .menu-row.open {
+      display: flex;
+    }
+
+    .menu-row>.chip {
+      flex: 1 1 0;
+      min-height: 28px;
+    }
+
+    /* ORDERS takes the width of its words; TALK takes the rest (and wraps if it must). */
+    #btnOrders {
+      flex: 0 0 auto;
+      padding: 0 8px;
+    }
+
+    .mil-btn.talk {
+      flex: 1;
+      background: var(--olive);
+      border-color: var(--olive-light);
+      color: #fff;
+      /* Beside ORDERS on a narrow panel the label goes on two lines instead of being cut. */
+      white-space: normal;
+      line-height: 1.05;
+      font-size: 10px;
+      touch-action: none;
+      -webkit-touch-callout: none;
+      user-select: none;
+    }
+
+    .mil-btn.talk.rec {
+      background: var(--red);
+      border-color: #fff;
+    }
+
+    .mil-btn.hit.revive {
+      background: var(--olive);
+      border-color: var(--green);
+      color: #fff;
+    }
+
+    .order-banner {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 2px solid var(--bronze);
+      color: var(--sand);
+      font-weight: 900;
+      font-size: 13px;
+      padding: 8px 12px;
+      text-align: center;
+    }
+
+    .order-banner .chip {
+      font-size: 13px;
+      padding: 6px 14px;
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .order-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .order-grid .chip {
+      min-height: 44px;
+      font-size: 12px;
+    }
+
+    /* "Are you OK?" after a fall or standing still too long: 30 s, then SOS */
+    #manDown {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 3400;
+      background: rgba(69, 10, 10, 0.95);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      color: #fff;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    #manDown.show {
+      display: flex;
+    }
+
+    #manDown .md-title {
+      font-size: 32px;
+    }
+
+    #mdLeft {
+      color: #fca5a5;
+      font-size: 16px;
+    }
+
+    #mdOk {
+      background: #22c55e;
+      color: #000;
+      border: 0;
+      font: inherit;
+      font-size: 24px;
+      font-weight: 900;
+      padding: 18px 48px;
+      cursor: pointer;
+    }
+
+    body:has(.modal-backdrop.open) #gpsPopup {
+      display: none !important;
+    }
+
+    #sosBanner {
+      background: rgba(127, 29, 29, 0.97);
+      border: 2.5px solid #dc2626;
+      padding: 10px 14px;
+      font-size: 12px;
+    }
+
+    #sosTitle {
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .sos-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 7px;
+      flex-wrap: wrap;
+    }
+
+    .sos-actions a {
+      text-decoration: none;
+    }
+
+    #sosBanner.mini {
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    #sosBanner.mini #sosTitle,
+    #sosBanner.mini #sosCoords,
+    #sosBanner.mini .sos-actions {
+      display: none;
+    }
+
+    .seg-bar {
+      display: flex;
+      gap: 4px;
+      background: var(--bg);
+      border: 1px solid var(--olive-light);
+      padding: 3px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      height: 28px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .seg-btn.active-alive {
+      background: rgba(132, 204, 22, 0.22);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .seg-btn.active-medic {
+      background: rgba(217, 119, 6, 0.24);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: min(94vw, 680px);
+      max-height: 90vh;
+      background: var(--bg);
+      border: 1.5px solid var(--bronze);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .modal-tabs {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .modal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    input.mil-in {
+      width: 100%;
+      background: #131911;
+      border: 1px solid var(--olive-light);
+      color: var(--sand);
+      padding: 8px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .sec-lbl {
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--bronze);
+      letter-spacing: 0.7px;
+      margin-bottom: 4px;
+    }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #131911;
+      border: 1px solid var(--olive-light);
+      padding: 7px 9px;
+      font-size: 11px;
+      margin-bottom: 5px;
+    }
+
+    @media (max-width: 640px) {
+      .modal-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ---- Phone screen fitting (iPhone and Android) ---- */
+    .hud-layer {
+      inset: max(env(safe-area-inset-top, 0px), 6px) max(env(safe-area-inset-right, 0px), 8px) max(env(safe-area-inset-bottom, 0px), 6px) max(env(safe-area-inset-left, 0px), 8px);
+    }
+
+    .bottom-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 4px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: end;
+      gap: 8px;
+      pointer-events: none !important;
+    }
+
+    .bottom-bar .tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      pointer-events: none !important;
+    }
+
+    .bottom-bar .tools.right {
+      justify-content: flex-end;
+    }
+
+    .bottom-bar .tools .chip {
+      min-width: 36px;
+      min-height: 36px;
+    }
+
+    .bottom-bar .zoom-row {
+      position: static;
+      transform: none;
+      gap: 12px;
+    }
+
+    /* The side panel never scrolls while there is room to shrink its buttons. */
+    .side-panel {
+      gap: 5px;
+      padding: 6px 8px;
+    }
+
+    .side-panel>* {
+      flex: 0 1 auto;
+      min-height: 0;
+    }
+
+    .side-panel>.sp-row,
+    .side-panel>.seg-bar {
+      flex: 0 1 36px;
+    }
+
+    .side-panel .sp-row>.mil-btn {
+      height: auto;
+      min-height: 26px;
+    }
+
+    .side-panel>.mil-btn.enemy,
+    .side-panel>.mil-btn.obj,
+    .side-panel>.mil-btn.regrp,
+    .side-panel>.mil-btn.alert,
+    .side-panel>.mil-btn.sos-hold {
+      flex: 0 1 36px;
+      min-height: 26px;
+    }
+
+    /* Warnings are centred on the map, not across the side panel. */
+    @media (orientation: landscape) {
+      body:has(#sidePanel:not(.hidden)) #warnStack,
+      body:has(#sidePanel:not(.hidden)) #safeZoneBanner {
+        left: calc(50% - 111px) !important;
+        max-width: calc(100vw - 250px);
+      }
+    }
+
+    /* Upright phone: the command panel moves below the map. */
+    @media (orientation: portrait) {
+      .hud-layer {
+        flex-direction: column;
+      }
+
+      .side-panel {
+        width: 100%;
+        height: auto;
+        flex: none;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .side-panel.hidden {
+        display: none;
+      }
+
+      .side-panel>.sp-row,
+      .side-panel>.seg-bar {
+        height: 36px;
+      }
+
+      .side-panel>.sp-row:first-child {
+        grid-column: 1 / -1;
+      }
+
+      .side-panel>.sp-row:nth-child(2) {
+        grid-column: span 2;
+      }
+
+      .side-panel>.mil-btn {
+        height: 36px;
+      }
+
+      .side-panel>.mil-btn.sos-hold {
+        grid-column: span 2;
+      }
+
+      .side-panel>#talkRow,
+      .top-bar>.menu-row {
+        grid-column: 1 / -1;
+      }
+
+      /* BASE has no ALIVE/MEDIC or alert: KILL/HIT and SOS take the whole width. */
+      body:not(.adv) .side-panel>.sp-row:nth-child(2),
+      body:not(.adv) .side-panel>.mil-btn.sos-hold {
+        grid-column: 1 / -1;
+      }
+
+      .seg-bar {
+        flex-direction: column;
+      }
+
+      .seg-bar .seg-btn {
+        font-size: 9px;
+        padding: 0;
+      }
+    }
+
+    /* Name, team and link state on their own line; every button the same size under it. */
+    .top-bar .who {
+      flex-basis: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+
+    .top-bar>.chip {
+      flex: 1 1 0;
+      min-width: max-content;
+      min-height: 28px;
+    }
+
+    .score-zoom {
+      display: none;
+    }
+
+    @media (orientation: portrait) {
+      .top-bar {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+      }
+
+      .top-bar .who {
+        grid-column: 1 / -1;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+      }
+
+      .top-bar>.chip {
+        min-width: 0;
+        padding: 5px 2px;
+        white-space: nowrap;
+      }
+
+      /* Tools in a column on each side, spread from the top bar down to the panel. */
+      .bottom-bar {
+        display: block;
+        top: var(--below-top, 90px);
+      }
+
+      .bottom-bar .tools {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        justify-content: space-evenly;
+      }
+
+      .bottom-bar .tools.right {
+        left: auto;
+        right: 0;
+      }
+
+      .bottom-bar .tools .chip {
+        width: 46px;
+        min-height: 40px;
+      }
+
+      /* Zoom sits beside the score; it returns to the map when the panel is closed. */
+      .score-zoom {
+        display: block;
+        width: 36px;
+        height: 36px;
+        flex: none;
+      }
+
+      .bottom-bar .zoom-row {
+        display: none;
+      }
+
+      body:has(#sidePanel.hidden) .bottom-bar .zoom-row {
+        display: flex;
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+    }
+
+    /* iPhone zooms the page when a field with small text is tapped. */
+    @media (pointer: coarse) {
+      input.mil-in {
+        font-size: 16px;
+      }
+    }
+  </style>
+  <link rel="stylesheet" href="skins.css" />
+</head>
+
+<body>
+  <!-- Launch Splash -->
+  <div id="splash">
+    <img src="icon-512.png" alt="Logan Tech Airsoft" />
+    <div>
+      <div class="stitle">LOGAN TECH</div>
+      <div class="ssub">AIRSOFT EUD // ONLINE</div>
+    </div>
+  </div>
+
+  <!-- Full-bleed Map -->
+  <div id="map"></div>
+
+  <!-- HUD Layer -->
+  <div class="hud-layer">
+    <div class="left-area">
+      <div class="top-stack">
+        <div class="top-bar">
+          <div class="who" onclick="openModal('op')">
+            <div class="room-id" id="roomTitle">GHOST • [ ALFA-42 ] • ALPHA</div>
+            <div class="net-sub" id="netSub">● ONLINE FIREBASE</div>
+          </div>
+          <button class="chip" id="m-connect" onclick="toggleMenu('connect')">CONNECT ▾</button>
+          <button class="chip" id="m-map" onclick="toggleMenu('map')">MAP ▾</button>
+          <button class="chip" id="m-game" onclick="toggleMenu('game')">GAME ▾</button>
+          <button class="chip" onclick="closeMenus(); openModal('op')">⚙</button>
+          <button class="chip" id="btnShowHud" style="display:none" onclick="togglePanel(false)">◀ HUD</button>
+          <div class="menu-row" id="menu-connect">
+            <button class="chip" id="btnGps" onclick="centerOnSelf()">⌖ GPS</button>
+            <button class="chip" id="btnLora" onclick="closeMenus(); openLoraModal()">📡 LORA</button>
+            <button class="chip" id="btnCache" onclick="cacheOfflineMap()">CACHE</button>
+            <button class="chip" id="btnBtRadar" onclick="toggleBtRadar()">📶 BT</button>
+          </div>
+          <div class="menu-row" id="menu-map">
+            <button class="chip" id="btnLayer" onclick="cycleLayer()">SATELLITE</button>
+            <button class="chip" id="btnFieldMap" onclick="closeMenus(); FieldMap.openMenu()">🗺 FIELD MAP</button>
+          </div>
+          <div class="menu-row" id="menu-game">
+            <button class="chip" id="btnSquad" onclick="closeMenus(); openModal('squad')">SQUAD [1]</button>
+            <button class="chip" onclick="closeMenus(); openModal('stats')">STATS</button>
+          </div>
+        </div>
+        <div class="sub-badges" id="subBadges">
+          <div class="badge" id="timerBadge">⏱ 00:00</div>
+          <div class="badge" id="btBadge" style="cursor:pointer;" onclick="openModal('op')"></div>
+          <div class="badge" id="loraBadge" style="border-color:#84cc16;color:#d9f99d;cursor:pointer;" onclick="openLoraModal()"></div>
+          <div class="badge" id="respawnBadge" data-adv style="border-color:#dc2626;color:#fecaca;background:rgba(69,10,10,0.92);cursor:pointer;" onclick="setStatus('ALIVE')"></div>
+          <div class="badge" id="medicBadge" style="border-color:#d97706;color:#fde68a;background:rgba(69,26,3,0.92);cursor:pointer;"></div>
+          <div class="badge" id="bloodhoundBadge" style="border-color:#38bdf8;color:#7dd3fc;cursor:pointer;"
+            onclick="setBloodhound(null)"></div>
+          <div class="badge" id="rulerBadge" style="border-color:#f59e0b;color:#fde68a;cursor:pointer;"
+            onclick="clearRuler()"></div>
+          <div class="badge" id="drawBadge" style="border-color:#38bdf8;color:#e0f2fe;padding:2px 6px;">
+            <span id="drawCount">DRAW [0]</span>
+            <button class="chip" style="padding:2px 6px;margin-left:5px;border-color:#84cc16;color:#84cc16;"
+              onclick="sendDraftRoute()">SEND</button>
+            <button class="chip" style="padding:2px 6px;margin-left:3px;" onclick="undoDraftPoint()">UNDO</button>
+            <button class="chip" style="padding:2px 6px;margin-left:3px;border-color:#dc2626;color:#fca5a5;"
+              onclick="clearAllRoutes()">🗑 CLR</button>
+            <button class="chip" style="padding:2px 6px;margin-left:3px;border-color:#dc2626;color:#fca5a5;"
+              onclick="toggleDrawMode(false)">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="toast"></div>
+
+      <!-- #4 Safe Zone Safety Banner -->
+      <div id="safeZoneBanner" style="display:none;position:fixed;top:var(--below-top, 52px);left:50%;transform:translateX(-50%);z-index:1200;background:rgba(20,83,45,0.94);border:2px solid #84cc16;color:#fff;padding:7px 16px;font-weight:900;font-size:12px;letter-spacing:0.8px;">
+        ⚠ SAFE ZONE — REMOVE MAG • WEAPON ON SAFE
+      </div>
+
+      <!-- #5 Combat Lock 4-Quadrant Screen -->
+      <div id="combatLockOverlay" style="display:none;position:fixed;inset:0;z-index:3000;background:rgba(8,11,7,0.96);padding:12px;flex-direction:column;gap:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;color:#c8844a;font-weight:900;font-size:12px;">
+          <span id="lockHeader">🔒 COMBAT LOCK</span>
+          <span id="lockRespawn" style="color:#fecaca;"></span>
+        </div>
+        <div style="display:flex;flex:1;gap:10px;">
+          <button onclick="sendContact()" style="flex:1;background:#3b1111;border:2px solid #dc2626;color:#fecaca;font-family:inherit;font-size:20px;font-weight:900;cursor:pointer;">▲ CONTACT</button>
+          <button id="lockHitBtn" onclick="setStatus(selfState.status==='HIT'?'ALIVE':'HIT')" style="flex:1;background:#1f2a18;border:2px solid #84cc16;color:#e2d5b5;font-family:inherit;font-size:20px;font-weight:900;cursor:pointer;">✕ HIT / KIA</button>
+        </div>
+        <div style="display:flex;flex:1;gap:10px;">
+          <button onclick="sendPing('REGROUP')" style="flex:1;background:#283320;border:2px solid #4a5c3b;color:#d9f99d;font-family:inherit;font-size:20px;font-weight:900;cursor:pointer;">◎ REGROUP</button>
+          <button onmousedown="startAlertHold()" onmouseup="cancelAlertHold()" onmouseleave="cancelAlertHold()" ontouchstart="startAlertHold(event)" ontouchend="cancelAlertHold()" style="flex:1;background:#6b240c;border:2px solid #ea580c;color:#ffedd5;font-family:inherit;font-size:20px;font-weight:900;cursor:pointer;">⚡ ALERT<div style="font-size:10px;opacity:0.8;">HOLD TO BROADCAST</div></button>
+        </div>
+        <button class="mil-btn sos-hold" id="btnSosLock" style="flex:none;height:44px;">🆘 HOLD 3s • REAL SOS</button>
+        <button onmousedown="startUnlockHold()" onmouseup="cancelUnlockHold()" onmouseleave="cancelUnlockHold()" ontouchstart="startUnlockHold(event)" ontouchend="cancelUnlockHold()" style="height:44px;background:#111610;border:1.5px solid #c8844a;color:#c8844a;font-family:inherit;font-size:12px;font-weight:900;letter-spacing:1px;cursor:pointer;">🔓 HOLD TO UNLOCK MAP</button>
+      </div>
+
+      <!-- Friendly fire + real emergency (above the combat lock) -->
+      <div id="warnStack">
+        <div id="orderBanner" class="order-banner"><span></span><button class="chip">OK</button></div>
+        <div id="myOrderBanner" class="order-banner"></div>
+        <div id="summaryBanner" class="order-banner"><span></span><button class="chip" onclick="closeSummary()">CLOSE</button></div>
+        <div id="permTip" class="order-banner" style="max-width:520px;"><span></span><button class="chip">OK</button></div>
+        <div id="ffWarning" onclick="this.style.display='none'"></div>
+        <div id="sosBanner">
+          <div id="sosTitle"></div>
+          <div id="sosWho"></div>
+          <div id="sosCoords"></div>
+          <div class="sos-actions">
+            <a class="chip" href="tel:112">📞 CALL 112</a>
+            <button class="chip" id="sosTrack">🎯 TRACK</button>
+            <button class="chip" id="sosSilence" onclick="silenceSos()">SILENCE</button>
+            <button class="chip sos-hold" id="sosCancel">HOLD 3s TO CANCEL</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shown until the phone delivers a position: without one the team cannot see this player -->
+      <div id="gpsPopup">
+        <div class="gps-box">
+          <div id="gpsTitle"></div>
+          <div id="gpsHelp"></div>
+          <button class="mil-btn" id="gpsAction" onclick="runGpsAction()"></button>
+          <button class="chip" id="gpsDismiss" onclick="dismissGpsWarning()">CONTINUE WITHOUT GPS</button>
+        </div>
+      </div>
+
+      <!-- #5 NVG Red Stealth Filter -->
+      <div id="nvgOverlay" style="display:none;position:fixed;inset:0;z-index:9000;pointer-events:none;background:rgba(95,0,0,0.48);"></div>
+
+      <div class="bottom-bar">
+        <div class="tools">
+          <button class="chip" id="btnRuler" data-adv onclick="toggleRulerMode()">📏</button>
+          <button class="chip" id="btnDraw" data-adv onclick="toggleDrawMode()">✏️</button>
+          <button class="chip" id="btnGrid" data-adv onclick="toggleGrid()">📐</button>
+          <button class="chip" id="btnTrail" data-adv onclick="toggleTrails()"
+            style="border-color:#84cc16;color:#84cc16;">🍞</button>
+        </div>
+        <div class="zoom-row">
+          <button class="zoom-btn" onclick="map.zoomOut()">－</button>
+          <button class="zoom-btn" onclick="map.zoomIn()">＋</button>
+        </div>
+        <div class="tools right">
+          <button class="chip" id="btnNvg" data-adv onclick="toggleNvg()">🌙</button>
+          <button class="chip" id="btnLock" onclick="toggleCombatLock(true)">🔒</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Military Command Panel -->
+    <div class="side-panel" id="sidePanel">
+      <div class="sp-row">
+        <button class="zoom-btn score-zoom" onclick="map.zoomOut()">－</button>
+        <div class="score-box" id="scoreBox">
+          <span style="color:#E2D5B5" id="kVal">K:00</span>
+          <span style="color:#6E4523"> // </span>
+          <span style="color:#f87171" id="dVal">D:00</span>
+          <span style="color:#E2D5B5" id="aliveVal"></span>
+        </div>
+        <button class="zoom-btn score-zoom" onclick="map.zoomIn()">＋</button>
+        <button class="chip" style="height:30px" onclick="togglePanel(true)">▶</button>
+      </div>
+
+      <div class="sp-row">
+        <button class="mil-btn" onclick="recordKill()">＋ KILL</button>
+        <button class="mil-btn hit" id="btnHit" onclick="hitPressed()">✕ HIT</button>
+      </div>
+
+      <div class="seg-bar" data-adv>
+        <button class="seg-btn active-alive" id="btnAlive" onclick="setStatus('ALIVE')">● ALIVE</button>
+        <button class="seg-btn" id="btnMedic" onclick="setStatus('MEDIC')">✚ MEDIC</button>
+      </div>
+
+      <button class="mil-btn enemy" id="btnPwaEnemy" onclick="sendPing('ENEMY')">▲ ENEMY</button>
+      <button class="mil-btn obj" onclick="sendPing('OBJECTIVE')">◆ OBJECTIVE</button>
+      <button class="mil-btn regrp" onclick="sendPing('REGROUP')">◎ REGROUP</button>
+      <div class="sp-row" id="talkRow">
+        <button class="mil-btn talk" id="btnTalk">🎙 HOLD TO TALK</button>
+        <button class="mil-btn" id="btnOrders" data-adv onclick="openOrders()">📣 ORDERS</button>
+      </div>
+      <button class="mil-btn alert" id="btnAlert" data-adv onmousedown="startAlertHold()" onmouseup="cancelAlertHold()"
+        onmouseleave="cancelAlertHold()" ontouchstart="startAlertHold(event)" ontouchend="cancelAlertHold()">⚡ SQUAD
+        ALERT</button>
+      <button class="mil-btn sos-hold" id="btnSos">🆘 HOLD 3s • REAL SOS</button>
+    </div>
+  </div>
+
+  <!-- Config / Squad / Stats Modal -->
+  <div class="modal-backdrop" id="cfgModal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <div class="modal-tabs">
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button class="chip" onclick="switchTab('op')">OPERATOR</button>
+          <button class="chip" onclick="switchTab('squad')">SQUAD</button>
+          <button class="chip" onclick="switchTab('stats')">STATS</button>
+          <button class="chip" onclick="switchTab('iphone')">🍎 IPHONE</button>
+          <button class="chip" onclick="location.href='intro.html'">📖 GUIDE / LANGUAGE</button>
+        </div>
+        <div style="display:flex;gap:5px;">
+          <button class="chip" style="background:var(--olive);border-color:var(--bronze)"
+            onclick="saveConfig()">SAVE</button>
+          <button class="chip" onclick="closeModal()">✕</button>
+        </div>
+      </div>
+
+      <!-- TAB: OPERADOR -->
+      <div id="tab-op" class="modal-grid">
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div>
+            <div class="sec-lbl">APP MODE</div>
+            <div class="sp-row">
+              <button class="chip" style="flex:1" data-mode="base" onclick="setMode(false)">BASE</button>
+              <button class="chip" style="flex:1" data-mode="adv" onclick="setMode(true)">ADVANCED</button>
+            </div>
+            <div id="modeDesc" style="font-size:10px;color:#8C9484;margin-top:4px;"></div>
+          </div>
+          <div>
+            <div class="sec-lbl">BATTERY &amp; SAFETY</div>
+            <div class="sp-row">
+              <button class="chip" style="flex:1" id="btnSaver" onclick="toggleSaver()"></button>
+            </div>
+            <div class="sp-row" style="margin-top:5px;">
+              <button class="chip" style="flex:1" id="btnFall" onclick="toggleFall()"></button>
+              <button class="chip" style="flex:1" id="btnStill" onclick="cycleStill()"></button>
+            </div>
+            <div id="meshVoiceInfo" style="font-size:10px;color:#8C9484;margin-top:6px;"></div>
+          </div>
+          <div data-adv>
+            <div class="sec-lbl">BT PROXIMITY SENSOR</div>
+            <div class="sp-row">
+              <button class="chip" style="flex:1" id="btnBtCalib" onclick="calibrateBtSquad()">IGNORE SQUAD (&lt;10M)</button>
+              <button class="chip" id="btnBtReset" onclick="clearBtIgnored()">RESET</button>
+            </div>
+            <div id="btIgnoredInfo" style="font-size:10px;color:#8C9484;margin-top:4px;"></div>
+          </div>
+          <div>
+            <div class="sec-lbl">CALLSIGN</div>
+            <input class="mil-in" id="inCallsign" value="GHOST" />
+          </div>
+          <div>
+            <div class="sec-lbl">TEAM / COLOR</div>
+            <div class="sp-row">
+              <button class="chip" style="flex:1" id="tmALPHA" onclick="pickTeam('ALPHA')">ALFA</button>
+              <button class="chip" style="flex:1" id="tmBRAVO" onclick="pickTeam('BRAVO')">BRAVO</button>
+              <button class="chip" style="flex:1" id="tmCHARLIE" onclick="pickTeam('CHARLIE')">CHARLIE</button>
+            </div>
+          </div>
+          <div>
+            <div class="sec-lbl">SAVED FIELDS (ZONES + ROUTES + GRID)</div>
+            <input class="mil-in" id="inFieldName" placeholder="FIELD NAME" />
+            <button class="chip" style="width:100%;margin:5px 0;" onclick="saveField()">SAVE CURRENT FIELD</button>
+            <div id="fieldListBody"></div>
+          </div>
+          <div>
+            <div class="sec-lbl">GAME ROOM</div>
+            <input class="mil-in" id="inRoom" value="ALFA-42" />
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div data-adv>
+            <div class="sec-lbl">GLOBAL TIMER</div>
+            <div class="sp-row">
+              <button class="chip" style="flex:1" onclick="startTimer(15)">15m</button>
+              <button class="chip" style="flex:1" onclick="startTimer(30)">30m</button>
+              <button class="chip" style="flex:1" onclick="startTimer(45)">45m</button>
+              <button class="chip" style="flex:1" onclick="startTimer(60)">60m</button>
+              <button class="chip" onclick="startTimer(0)">STOP</button>
+            </div>
+          </div>
+          <div data-adv>
+            <div class="sec-lbl">QUICK RADIO</div>
+            <div class="sp-row">
+              <button class="chip" style="flex:1" onclick="sendRadio('ADVANCE')">ADVANCE</button>
+              <button class="chip" style="flex:1" onclick="sendRadio('FLANK L')">FLANK L</button>
+              <button class="chip" style="flex:1" onclick="sendRadio('FLANK R')">FLANK R</button>
+              <button class="chip" style="flex:1" onclick="sendRadio('COVER')">COVER</button>
+            </div>
+          </div>
+          <div data-adv>
+            <div class="sec-lbl">ORDERS TO MY SQUAD (EVERYONE ANSWERS OK)</div>
+            <div class="order-grid">
+              <button class="chip" onclick="sendOrder('ADVANCE')">ADVANCE</button>
+              <button class="chip" onclick="sendOrder('HOLD')">HOLD</button>
+              <button class="chip" onclick="sendOrder('ATTACK')">ATTACK</button>
+              <button class="chip" onclick="sendOrder('DEFEND')">DEFEND</button>
+              <button class="chip" onclick="sendOrder('REGROUP')">REGROUP</button>
+              <button class="chip" onclick="sendOrder('RETREAT')">RETREAT</button>
+            </div>
+          </div>
+          <div>
+            <div class="sec-lbl">FIREBASE URL</div>
+            <input class="mil-in" id="inFbUrl" />
+          </div>
+        </div>
+        <div id="skinPicker" style="grid-column:1/-1"></div>
+      </div>
+
+      <!-- TAB: COLEGAS -->
+      <div id="tab-squad" style="display:none;">
+        <div class="sec-lbl">OPERATORS ONLINE IN THE ROOM</div>
+        <div id="squadListBody"></div>
+      </div>
+
+      <!-- TAB: STATS -->
+      <div id="tab-stats" style="display:none;">
+        <div class="modal-grid">
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div class="sec-lbl" id="careerTitle">CAREER PROFILE</div>
+            <div class="sp-row" id="careerBoxes"></div>
+            <button class="chip" style="width:100%;min-height:38px;border-color:var(--bronze);background:var(--olive);" onclick="saveMatchToCareer()">💾 SAVE MATCH TO HISTORY</button>
+            <div class="sec-lbl">RECENT MATCHES</div>
+            <div id="careerHistoryBody"></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div class="sec-lbl">ROOM K/D RANKING</div>
+            <div id="statsRankingBody"></div>
+            <!-- Kills and deaths are only drawn on the map in this summary, not during the game. -->
+            <button class="chip" style="width:100%;min-height:40px;margin-top:4px;" onclick="openSummary()">📊 MATCH SUMMARY</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: IPHONE TESTFLIGHT INVITE -->
+      <div id="tab-iphone" style="display:none;flex-direction:column;gap:8px;">
+        <div class="sec-lbl">🍎 IPHONE TESTFLIGHT — INVITE TEAMMATE</div>
+        <div id="iosInviteHelp" style="font-size:11px;color:#E2D5B5;line-height:1.45;"></div>
+        <input class="mil-in" id="inIosName" placeholder="NAME / CALLSIGN" />
+        <input class="mil-in" id="inIosEmail" type="email" placeholder="APPLE ID EMAIL (e.g. name@icloud.com)" style="text-transform:none;" />
+        <button class="mil-btn" style="min-height:42px;" onclick="submitIosTesterEmail()">🍎 JOIN IPHONE TEST</button>
+        <div id="iosInviteStatus" style="font-size:11px;color:#84CC16;min-height:16px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📡 LoRa BLE Radio Modal (AIRSOFT-W DIY ESP32-S3 + Meshtastic) -->
+  <div class="modal-backdrop" id="loraModal" onclick="if(event.target===this) closeLoraModal()">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="sec-lbl">📡 LORA RADIO (BLUETOOTH)</div>
+      <div id="loraStatusLine" style="font-size:12px;font-weight:900;color:#8C9484;margin-bottom:4px;"></div>
+      <div style="font-size:11px;color:#E2D5B5;display:flex;flex-direction:column;gap:6px;line-height:1.4;">
+        <div id="loraDesc1"></div>
+        <div id="loraDesc2"></div>
+        <div id="loraDesc3"></div>
+        <div id="loraDesc4"></div>
+      </div>
+      <div class="sp-row" style="margin-top:8px;">
+        <button class="mil-btn" id="btnLoraToggle" style="flex:1;" onclick="toggleLoraBle()">CONNECT</button>
+        <button class="chip" style="min-height:40px;padding:0 16px;" onclick="closeLoraModal()">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📣 Orders to my squad (ADVANCED) -->
+  <div class="modal-backdrop" id="ordersModal" onclick="if(event.target===this) closeOrders()">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="sec-lbl">📣 ORDER TO MY SQUAD</div>
+      <div class="order-grid">
+        <button class="chip" onclick="sendOrder('ADVANCE')">ADVANCE</button>
+        <button class="chip" onclick="sendOrder('HOLD')">HOLD</button>
+        <button class="chip" onclick="sendOrder('ATTACK')">ATTACK</button>
+        <button class="chip" onclick="sendOrder('DEFEND')">DEFEND</button>
+        <button class="chip" onclick="sendOrder('REGROUP')">REGROUP</button>
+        <button class="chip" onclick="sendOrder('RETREAT')">RETREAT</button>
+      </div>
+      <button class="chip" style="min-height:40px;" onclick="closeOrders()">CLOSE</button>
+    </div>
+  </div>
+
+  <!-- Are you OK? (fall / standing still): 30 s, then SOS -->
+  <div id="manDown">
+    <div class="md-title">ARE YOU OK?</div>
+    <div id="mdLeft"></div>
+    <button id="mdOk" onclick="confirmOk()">I'M OK</button>
+  </div>
+
+  <!-- Long-Press Map Action Modal -->
+  <div class="modal-backdrop" id="mapModal" onclick="if(event.target===this) closeMapModal()">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="sec-lbl">MARK / DELETE ON MAP</div>
+      <div id="mapDeleteArea" style="display:flex;flex-direction:column;gap:5px;"></div>
+      <div class="modal-grid">
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <div class="sec-lbl">PINGS</div>
+          <button class="mil-btn enemy" onclick="dropAtPending('ping','ENEMY')">▲ ENEMY</button>
+          <button class="mil-btn obj" onclick="dropAtPending('ping','OBJECTIVE')">◆ OBJECTIVE</button>
+          <button class="mil-btn regrp" onclick="dropAtPending('ping','REGROUP')">◎ REGROUP</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <div class="sec-lbl">ZONES</div>
+          <button class="chip" onclick="dropAtPending('zone','SAFE_ZONE')">SAFE ZONE</button>
+          <button class="chip" onclick="dropAtPending('zone','RESPAWN_ALPHA')">RESPAWN ALPHA</button>
+          <button class="chip" onclick="dropAtPending('zone','RESPAWN_BRAVO')">RESPAWN BRAVO</button>
+          <button class="chip" onclick="dropAtPending('zone','OBJECTIVE_ZONE')">OBJECTIVE ZONE</button>
+        </div>
+      </div>
+      <button class="chip" style="background:#5c1515;border-color:#dc2626;width:100%" onclick="clearAllMarkings()">🗑 DELETE ALL MARKINGS</button>
+      <button class="chip" style="width:100%" onclick="closeMapModal()">CLOSE</button>
+    </div>
+  </div>
+
+  <script src="skins.js"></script>
+  <script>
+    // ---- Languages. English is the source text; the same choice as on the entry page. ----
+    const I18N = {
+      '🎨 SKIN': ['🎨 ESTILO', '🎨 STIJL', '🎨 STYLE'],
+      'SKIN': ['ESTILO', 'STIJL', 'STYLE'],
+      'MAP DARKNESS': ['ESCURECER MAPA', 'KAART DONKERDER', 'ASSOMBRIR CARTE'],
+      'OFF': ['NÃO', 'UIT', 'NON'],
+      'LOW': ['POUCO', 'LAAG', 'FAIBLE'],
+      'MEDIUM': ['MÉDIO', 'MIDDEN', 'MOYEN'],
+      'HIGH': ['MUITO', 'HOOG', 'FORT'],
+      'PANEL OPACITY': ['OPACIDADE DOS PAINÉIS', 'DEKKING PANELEN', 'OPACITÉ DES PANNEAUX'],
+      'Map markings always keep their bright colours.': ['As marcações do mapa mantêm sempre cores vivas.', 'Kaartmarkeringen houden altijd felle kleuren.', 'Les marques gardent toujours des couleurs vives.'],
+      'Ammo crate': ['Caixa de munições', 'Munitiekist', 'Caisse de munitions'],
+      'Desert': ['Deserto', 'Woestijn', 'Désert'],
+      'Woodland': ['Floresta', 'Bos', 'Forêt'],
+      'Camo net': ['Rede de camuflagem', 'Camouflagenet', 'Filet de camouflage'],
+      'Jet HUD': ['HUD de caça', 'Jet-HUD', 'HUD de chasseur'],
+      'Hologram': ['Holograma', 'Hologram', 'Hologramme'],
+      'Pixel 8-bit': ['Pixel 8-bit', 'Pixel 8-bit', 'Pixel 8-bit'],
+      'Jungle': ['Selva', 'Jungle', 'Jungle'],
+      'Minimal': ['Minimalista', 'Minimalistisch', 'Minimaliste'],
+      'Thermal sniper': ['Atirador térmico', 'Thermische sniper', 'Sniper thermique'],
+      'Classic': ['Clássico', 'Klassiek', 'Classique'],
+      '🔒 TEAM ACCESS CODE': ['🔒 CÓDIGO DE ACESSO', '🔒 TOEGANGSCODE', '🔒 CODE D\'ACCÈS'],
+      'Ask the team leader for the code.': ['Pede o código ao chefe da equipa.', 'Vraag de code aan de teamleider.', 'Demande le code au chef d\'équipe.'],
+      'ENTER': ['ENTRAR', 'OPEN', 'ENTRER'],
+      'LATER': ['MAIS TARDE', 'LATER', 'PLUS TARD'],
+      'Wrong code': ['Código errado', 'Verkeerde code', 'Code incorrect'],
+      '🗺 MAP': ['🗺 MAPA', '🗺 KAART', '🗺 CARTE'],
+      '🗺 FIELD MAP': ['🗺 MAPA DO CAMPO', '🗺 VELDKAART', '🗺 CARTE DU TERRAIN'],
+      'Picture, KML, KMZ or GPX from the organiser. Kept on this device, works offline.': ['Foto, KML, KMZ ou GPX do organizador. Fica neste aparelho e funciona sem rede.', 'Foto, KML, KMZ of GPX van de organisator. Blijft op dit toestel, werkt offline.', 'Photo, KML, KMZ ou GPX de l\'organisateur. Reste sur cet appareil, marche hors ligne.'],
+      '📂 IMPORT FILE': ['📂 IMPORTAR FICHEIRO', '📂 BESTAND IMPORTEREN', '📂 IMPORTER UN FICHIER'],
+      'Picture not placed yet.': ['Imagem ainda sem posição.', 'Afbeelding nog niet geplaatst.', 'Image pas encore placée.'],
+      '📍 ALIGN (2 POINTS)': ['📍 ALINHAR (2 PONTOS)', '📍 UITLIJNEN (2 PUNTEN)', '📍 ALIGNER (2 POINTS)'],
+      'OPACITY: %s': ['OPACIDADE: %s', 'DEKKING: %s', 'OPACITÉ : %s'],
+      'HIDE MAP': ['ESCONDER MAPA', 'KAART VERBERGEN', 'MASQUER LA CARTE'],
+      'SHOW MAP': ['MOSTRAR MAPA', 'KAART TONEN', 'AFFICHER LA CARTE'],
+      '⌖ GO TO MAP': ['⌖ IR PARA O MAPA', '⌖ NAAR DE KAART', '⌖ ALLER À LA CARTE'],
+      'TAP AGAIN TO DELETE': ['TOCA OUTRA VEZ PARA APAGAR', 'TIK NOGMAALS OM TE WISSEN', 'TOUCHE ENCORE POUR SUPPRIMER'],
+      '🗑 DELETE MAP': ['🗑 APAGAR MAPA', '🗑 KAART WISSEN', '🗑 SUPPRIMER LA CARTE'],
+      'POINT %s/2: tap a spot you can also find on the satellite map. Pinch to zoom.': ['PONTO %s/2: toca num sítio que também consigas ver no mapa de satélite. Usa dois dedos para aproximar.', 'PUNT %s/2: tik op een plek die je ook op de satellietkaart vindt. Knijp om te zoomen.', 'POINT %s/2 : touche un endroit visible aussi sur la carte satellite. Pince pour zoomer.'],
+      'CANCEL': ['CANCELAR', 'ANNULEREN', 'ANNULER'],
+      'CONFIRM POINT': ['CONFIRMAR PONTO', 'PUNT BEVESTIGEN', 'CONFIRMER LE POINT'],
+      '🗺 %s/2: TAP THE SAME SPOT ON THE MAP': ['🗺 %s/2: TOCA NO MESMO SÍTIO NO MAPA', '🗺 %s/2: TIK DEZELFDE PLEK OP DE KAART', '🗺 %s/2 : TOUCHE LE MÊME ENDROIT'],
+      'USE MY GPS': ['USAR O MEU GPS', 'MIJN GPS GEBRUIKEN', 'UTILISER MON GPS'],
+      'No GPS position yet': ['Ainda sem posição GPS', 'Nog geen GPS-positie', 'Pas encore de position GPS'],
+      'Reading map file...': ['A ler o ficheiro do mapa...', 'Kaartbestand lezen...', 'Lecture du fichier...'],
+      'Map placed': ['Mapa colocado', 'Kaart geplaatst', 'Carte placée'],
+      'Points added to the map': ['Pontos adicionados ao mapa', 'Punten aan de kaart toegevoegd', 'Points ajoutés à la carte'],
+      'Could not read that file': ['Não consegui ler esse ficheiro', 'Kan dat bestand niet lezen', 'Impossible de lire ce fichier'],
+      'Points too close. Pick two far apart.': ['Pontos demasiado perto. Escolhe dois bem afastados.', 'Punten te dicht bij elkaar. Kies twee ver uit elkaar.', 'Points trop proches. Choisis-en deux éloignés.'],
+      'PDF not supported here: take a screenshot of it and import the picture': ['PDF não dá aqui: tira uma captura de ecrã e importa a imagem', 'PDF werkt hier niet: maak een schermafbeelding en importeer die', 'PDF non pris en charge : fais une capture d\'écran et importe l\'image'],
+      'SATELLITE': ['SATÉLITE', 'SATELLIET', 'SATELLITE'],
+      'TERRAIN': ['TERRENO', 'TERREIN', 'RELIEF'],
+      'STREETS': ['RUAS', 'STRATEN', 'RUES'],
+      'DARK': ['ESCURO', 'DONKER', 'SOMBRE'],
+      'SQUAD [%s]': ['EQUIPA [%s]', 'TEAM [%s]', 'ÉQUIPE [%s]'],
+      'DRAW [%s]': ['DESENHO [%s]', 'TEKENEN [%s]', 'TRACÉ [%s]'],
+      'SEND': ['ENVIAR', 'STUREN', 'ENVOYER'],
+      'UNDO': ['ANULAR', 'TERUG', 'ANNULER'],
+      '🗑 CLR': ['🗑 LIMPAR', '🗑 WISSEN', '🗑 EFFACER'],
+      '⚠ WEAK SIGNAL': ['⚠ SINAL FRACO', '⚠ ZWAK SIGNAAL', '⚠ SIGNAL FAIBLE'],
+      '⚠ NO NETWORK': ['⚠ SEM REDE', '⚠ GEEN NETWERK', '⚠ PAS DE RÉSEAU'],
+      '⚠ RECONNECTING...': ['⚠ A RECONECTAR...', '⚠ OPNIEUW VERBINDEN...', '⚠ RECONNEXION...'],
+      '⚠ SAFE ZONE — REMOVE MAG • WEAPON ON SAFE': ['⚠ SAFE ZONE — TIRA O CARREGADOR • TRAVA A ARMA', '⚠ VEILIGE ZONE — MAGAZIJN ERUIT • WAPEN OP SAFE', '⚠ ZONE SÛRE — CHARGEUR RETIRÉ • SÉCURITÉ MISE'],
+      '🔒 COMBAT LOCK': ['🔒 COMBATE', '🔒 GEVECHT', '🔒 COMBAT'],
+      '▲ CONTACT': ['▲ CONTACTO', '▲ CONTACT', '▲ CONTACT'],
+      '✕ HIT / KIA': ['✕ ATINGIDO', '✕ GERAAKT', '✕ TOUCHÉ'],
+      '● REVIVE': ['● REVIVER', '● TERUG', '● REVENIR'],
+      '◎ REGROUP': ['◎ REAGRUPAR', '◎ VERZAMELEN', '◎ REGROUPER'],
+      '⚡ ALERT': ['⚡ ALERTA', '⚡ ALARM', '⚡ ALERTE'],
+      'HOLD TO BROADCAST': ['MANTÉM PARA ENVIAR', 'VASTHOUDEN OM TE STUREN', 'MAINTIENS POUR ENVOYER'],
+      '🆘 HOLD 3s • REAL SOS': ['🆘 3s • SOS REAL', '🆘 3s • ECHTE SOS', '🆘 3s • VRAI SOS'],
+      '🔓 HOLD TO UNLOCK MAP': ['🔓 MANTÉM PARA DESBLOQUEAR', '🔓 HOUD VAST OM TE ONTGRENDELEN', '🔓 MAINTIENS POUR DÉVERROUILLER'],
+      'HOLD TO UNLOCK MAP': ['MANTÉM para desbloquear o mapa', 'HOUD VAST om te ontgrendelen', 'MAINTIENS pour déverrouiller'],
+      '📞 CALL 112': ['📞 LIGAR 112', '📞 BEL 112', '📞 APPELER 112'],
+      '🎯 TRACK': ['🎯 SEGUIR', '🎯 VOLGEN', '🎯 SUIVRE'],
+      'SILENCE': ['SILENCIAR', 'DEMPEN', 'SILENCE'],
+      'HOLD 3s TO CANCEL': ['MANTÉM 3s PARA CANCELAR', 'HOUD 3s OM TE ANNULEREN', 'MAINTIENS 3s POUR ANNULER'],
+      'SOS CANCELLED': ['SOS cancelado', 'SOS geannuleerd', 'SOS annulé'],
+      '🆘 REAL EMERGENCY — NOT A GAME': ['🆘 EMERGÊNCIA REAL — NÃO É JOGO', '🆘 ECHTE NOOD — GEEN SPEL', '🆘 VRAIE URGENCE — PAS UN JEU'],
+      '🆘 SOS NOT SENT YET — NO NETWORK. CALL 112': ['🆘 SOS AINDA NÃO ENVIADO — SEM REDE. LIGA 112', '🆘 SOS NOG NIET VERZONDEN — GEEN NETWERK. BEL 112', '🆘 SOS PAS ENCORE ENVOYÉ — PAS DE RÉSEAU. APPELLE LE 112'],
+      '🆘 YOUR SOS IS LIVE': ['🆘 O TEU SOS ESTÁ ATIVO', '🆘 JE SOS IS ACTIEF', '🆘 TON SOS EST ACTIF'],
+      '%s min ago': ['há %s min', '%s min geleden', 'il y a %s min'],
+      'NO GPS FIX — FIND THEM BY VOICE/RADIO': ['SEM GPS — PROCURA PELA VOZ/RÁDIO', 'GEEN GPS — ZOEK VIA STEM/RADIO', 'PAS DE GPS — CHERCHE À LA VOIX/RADIO'],
+      '✕ HIT': ['✕ ATINGIDO', '✕ GERAAKT', '✕ TOUCHÉ'],
+      '● ALIVE': ['● VIVO', '● IN SPEL', '● EN JEU'],
+      '✚ MEDIC': ['✚ MÉDICO', '✚ MEDIC', '✚ MÉDIC'],
+      '▲ ENEMY': ['▲ INIMIGO', '▲ VIJAND', '▲ ENNEMI'],
+      '▲ DRAG MAP →': ['▲ ARRASTA →', '▲ SLEEP →', '▲ GLISSE →'],
+      '◆ OBJECTIVE': ['◆ OBJETIVO', '◆ DOEL', '◆ OBJECTIF'],
+      '⚡ SQUAD ALERT': ['⚡ ALERTA EQUIPA', '⚡ TEAMALARM', '⚡ ALERTE ÉQUIPE'],
+      'OPERATOR': ['OPERADOR', 'SPELER', 'JOUEUR'],
+      'SQUAD': ['EQUIPA', 'TEAM', 'ÉQUIPE'],
+      '📖 GUIDE / LANGUAGE': ['📖 GUIA / LÍNGUA', '📖 UITLEG / TAAL', '📖 GUIDE / LANGUE'],
+      'SAVE': ['GUARDAR', 'OPSLAAN', 'ENREGISTRER'],
+      'CALLSIGN': ['NOME DE GUERRA', 'ROEPNAAM', 'NOM DE CODE'],
+      'TEAM / COLOR': ['EQUIPA / COR', 'TEAM / KLEUR', 'CAMP / COULEUR'],
+      'SAVED FIELDS (ZONES + ROUTES + GRID)': ['CAMPOS GUARDADOS (ZONAS + ROTAS + GRELHA)', 'OPGESLAGEN VELDEN (ZONES + ROUTES + RASTER)', 'TERRAINS ENREGISTRÉS (ZONES + TRAJETS + GRILLE)'],
+      'FIELD NAME': ['NOME DO CAMPO', 'NAAM VAN HET VELD', 'NOM DU TERRAIN'],
+      'SAVE CURRENT FIELD': ['GUARDAR ESTE CAMPO', 'DIT VELD OPSLAAN', 'ENREGISTRER CE TERRAIN'],
+      'GAME ROOM': ['SALA DE JOGO', 'SPELKAMER', 'SALON DE JEU'],
+      'GLOBAL TIMER': ['CRONÓMETRO GLOBAL', 'ALGEMENE TIMER', 'CHRONO GLOBAL'],
+      'STOP': ['PARAR', 'STOP', 'ARRÊTER'],
+      'QUICK RADIO': ['RÁDIO RÁPIDO', 'SNELLE RADIO', 'RADIO RAPIDE'],
+      'ADVANCE': ['AVANÇAR', 'VOORUIT', 'AVANCEZ'],
+      'FLANK L': ['FLANCO E', 'FLANK L', 'FLANC G'],
+      'FLANK R': ['FLANCO D', 'FLANK R', 'FLANC D'],
+      'COVER': ['COBERTURA', 'DEKKING', 'COUVREZ'],
+      'OPERATORS ONLINE IN THE ROOM': ['OPERADORES ONLINE NA SALA', 'SPELERS ONLINE IN DE KAMER', 'JOUEURS EN LIGNE DANS LE SALON'],
+      'ROOM K/D RANKING': ['RANKING K/D DA SALA', 'K/D-RANGLIJST VAN DE KAMER', 'CLASSEMENT K/D DU SALON'],
+      'MARK / DELETE ON MAP': ['MARCAR / APAGAR NO MAPA', 'MARKEREN / WISSEN OP KAART', 'MARQUER / EFFACER SUR LA CARTE'],
+      'PINGS': ['PINGS', 'MARKERINGEN', 'REPÈRES'],
+      'ZONES': ['ZONAS', 'ZONES', 'ZONES'],
+      'SAFE ZONE': ['SAFE ZONE', 'VEILIGE ZONE', 'ZONE SÛRE'],
+      'RESPAWN ALPHA': ['RESPAWN ALFA', 'RESPAWN ALPHA', 'RESPAWN ALPHA'],
+      'OBJECTIVE ZONE': ['ZONA OBJETIVO', 'DOELZONE', 'ZONE OBJECTIF'],
+      '🗑 DELETE ALL MARKINGS': ['🗑 APAGAR TODAS AS MARCAÇÕES', '🗑 ALLE MARKERINGEN WISSEN', '🗑 EFFACER TOUS LES REPÈRES'],
+      'CLOSE': ['FECHAR', 'SLUITEN', 'FERMER'],
+      'LOAD %s': ['CARREGAR %s', 'LADEN %s', 'CHARGER %s'],
+      'SURE?': ['CERTEZA?', 'ZEKER?', 'SÛR ?'],
+      '🗑 DELETE ROUTE (%s)': ['🗑 APAGAR ROTA (%s)', '🗑 ROUTE WISSEN (%s)', '🗑 EFFACER LE TRAJET (%s)'],
+      '🗑 DELETE ZONE: %s': ['🗑 APAGAR ZONA: %s', '🗑 ZONE WISSEN: %s', '🗑 EFFACER LA ZONE : %s'],
+      '🗑 DELETE PING: %s': ['🗑 APAGAR PING: %s', '🗑 MARKERING WISSEN: %s', '🗑 EFFACER LE REPÈRE : %s'],
+      ' (YOU)': [' (TU)', ' (JIJ)', ' (TOI)'],
+      '💀 DEATH — %s': ['💀 MORTE — %s', '💀 DOOD — %s', '💀 MORT — %s'],
+      'ROUTE (%s)': ['ROTA (%s)', 'ROUTE (%s)', 'TRAJET (%s)'],
+      'PROBABLE ENEMY (%s)': ['INIMIGO PROVÁVEL (%s)', 'WAARSCHIJNLIJKE VIJAND (%s)', 'ENNEMI PROBABLE (%s)'],
+      'ENEMY': ['INIMIGO', 'VIJAND', 'ENNEMI'],
+      'OBJECTIVE': ['OBJETIVO', 'DOEL', 'OBJECTIF'],
+      'REGROUP': ['REAGRUPAR', 'VERZAMELEN', 'REGROUPER'],
+      'ALERT': ['ALERTA', 'ALARM', 'ALERTE'],
+      'MEDIC': ['MÉDICO', 'MEDIC', 'MÉDIC'],
+      'ALIVE': ['VIVO', 'IN SPEL', 'EN JEU'],
+      'HIT': ['ATINGIDO', 'GERAAKT', 'TOUCHÉ'],
+      '📏 %s [CLR]': ['📏 %s [LIMPAR]', '📏 %s [WISSEN]', '📏 %s [EFFACER]'],
+      '📏 TAP %s PT(S) ON MAP': ['📏 TOCA EM %s PONTO(S) NO MAPA', '📏 TIK %s PUNT(EN) OP DE KAART', '📏 TOUCHE %s POINT(S) SUR LA CARTE'],
+      '💀 KIA • RESPAWN %s [REVIVE]': ['💀 ATINGIDO • RESPAWN %s [REVIVER]', '💀 GERAAKT • RESPAWN %s [TERUG]', '💀 TOUCHÉ • RESPAWN %s [REVENIR]'],
+      '💀 RESPAWN READY [REVIVE]': ['💀 RESPAWN PRONTO [REVIVER]', '💀 RESPAWN KLAAR [TERUG]', '💀 RESPAWN PRÊT [REVENIR]'],
+      '🔒 COMBAT LOCK // %s • K:%s D:%s': ['🔒 COMBATE // %s • K:%s D:%s', '🔒 GEVECHT // %s • K:%s D:%s', '🔒 COMBAT // %s • K:%s D:%s'],
+      '✚ MEDIC: %s • 🎯 TRACK': ['✚ MÉDICO: %s • 🎯 SEGUIR', '✚ MEDIC: %s • 🎯 VOLGEN', '✚ MÉDIC : %s • 🎯 SUIVRE'],
+      '⚠ FRIENDLY IN LINE OF FIRE: %s': ['⚠ COLEGA NA LINHA DE FOGO: %s', '⚠ VRIEND IN DE VUURLIJN: %s', '⚠ AMI DANS L\'AXE DE TIR : %s'],
+      'TYPE A FIELD NAME FIRST': ['ESCREVE PRIMEIRO O NOME DO CAMPO', 'TYP EERST EEN NAAM VOOR HET VELD', 'ÉCRIS D’ABORD LE NOM DU TERRAIN'],
+      'NOTHING TO SAVE': ['NADA PARA GUARDAR', 'NIETS OM OP TE SLAAN', 'RIEN À ENREGISTRER'],
+      'FIELD %s SAVED': ['CAMPO %s GUARDADO', 'VELD %s OPGESLAGEN', 'TERRAIN %s ENREGISTRÉ'],
+      'FIELD %s LOADED INTO ROOM': ['CAMPO %s CARREGADO NA SALA', 'VELD %s IN DE KAMER GELADEN', 'TERRAIN %s CHARGÉ DANS LE SALON'],
+      'Waiting for GPS signal...': ['A aguardar sinal GPS...', 'Wachten op GPS-signaal...', 'En attente du signal GPS...'],
+      'HOLD & DRAG ON MAP TO AIM ENEMY ARROW →': ['MANTÉM E ARRASTA NO MAPA PARA APONTAR A SETA →', 'HOUD VAST EN SLEEP OM DE VIJANDPIJL TE RICHTEN →', 'MAINTIENS ET GLISSE POUR ORIENTER LA FLÈCHE →'],
+      'AIM MODE CANCELLED': ['MIRA CANCELADA', 'RICHTEN GEANNULEERD', 'VISÉE ANNULÉE'],
+      '🎯 BLOODHOUND LOCKED': ['🎯 A SEGUIR', '🎯 GEVOLGD', '🎯 SUIVI'],
+      'BLOODHOUND CLEARED': ['SEGUIMENTO TERMINADO', 'VOLGEN GESTOPT', 'SUIVI ARRÊTÉ'],
+      '📏 RULER: TAP 2 POINTS ON MAP': ['📏 RÉGUA: TOCA EM 2 PONTOS NO MAPA', '📏 LINIAAL: TIK 2 PUNTEN OP DE KAART', '📏 RÈGLE : TOUCHE 2 POINTS SUR LA CARTE'],
+      '📐 TACTICAL GRID OFF': ['📐 GRELHA DESLIGADA', '📐 RASTER UIT', '📐 GRILLE DÉSACTIVÉE'],
+      '📐 TACTICAL GRID A1–D4 ON': ['📐 GRELHA A1–D4 LIGADA', '📐 RASTER A1–D4 AAN', '📐 GRILLE A1–D4 ACTIVÉE'],
+      '🍞 BREADCRUMBS ON': ['🍞 RASTOS LIGADOS', '🍞 SPOREN AAN', '🍞 TRACES ACTIVÉES'],
+      '🍞 BREADCRUMBS OFF': ['🍞 RASTOS DESLIGADOS', '🍞 SPOREN UIT', '🍞 TRACES DÉSACTIVÉES'],
+      '🗑 ALL ROUTES CLEARED': ['🗑 ROTAS APAGADAS', '🗑 ALLE ROUTES GEWIST', '🗑 TRAJETS EFFACÉS'],
+      '✏️ DRAW: TAP ROUTE WAYPOINTS ON MAP': ['✏️ DESENHO: TOCA NOS PONTOS DA ROTA', '✏️ TEKENEN: TIK DE ROUTEPUNTEN AAN', '✏️ TRACÉ : TOUCHE LES POINTS DU TRAJET'],
+      'TAP AT LEAST 2 POINTS ON MAP': ['TOCA EM PELO MENOS 2 PONTOS', 'TIK MINSTENS 2 PUNTEN AAN', 'TOUCHE AU MOINS 2 POINTS'],
+      '✏️ FLANK ROUTE SHARED WITH SQUAD': ['✏️ ROTA PARTILHADA COM A EQUIPA', '✏️ ROUTE GEDEELD MET HET TEAM', '✏️ TRAJET PARTAGÉ AVEC L\'ÉQUIPE'],
+      'DRAG FOR ENEMY ARROW — RELEASE WITHOUT DRAG FOR MENU': ['ARRASTA PARA A SETA — SOLTA SEM ARRASTAR PARA O MENU', 'SLEEP VOOR DE PIJL — LOSLATEN VOOR HET MENU', 'GLISSE POUR LA FLÈCHE — RELÂCHE POUR LE MENU'],
+      '⚠ LOCATION BLOCKED — YOUR TEAM CANNOT SEE YOU': ['⚠ LOCALIZAÇÃO BLOQUEADA — A EQUIPA NÃO TE VÊ', '⚠ LOCATIE GEBLOKKEERD — JE TEAM ZIET JE NIET', '⚠ POSITION BLOQUÉE — TON ÉQUIPE NE TE VOIT PAS'],
+      '⚠ NO GPS YET — YOUR TEAM CANNOT SEE YOU': ['⚠ AINDA SEM GPS — A EQUIPA NÃO TE VÊ', '⚠ NOG GEEN GPS — JE TEAM ZIET JE NIET', '⚠ PAS ENCORE DE GPS — TON ÉQUIPE NE TE VOIT PAS'],
+      'Open the link in Safari or Chrome, not inside another app.': ['Abre o link no Safari ou no Chrome, não dentro de outra app.', 'Open de link in Safari of Chrome, niet in een andere app.', 'Ouvre le lien dans Safari ou Chrome, pas dans une autre app.'],
+      'Allow location when the browser asks. Turn on the phone location and go outdoors.': ['Permite a localização quando o browser pedir. Liga a localização do telemóvel e vai para a rua.', 'Sta locatie toe als de browser erom vraagt. Zet locatie op de telefoon aan en ga naar buiten.', 'Autorise la position quand le navigateur la demande. Active la localisation du téléphone et sors dehors.'],
+      'iPhone: Settings → Privacy & Security → Location Services → on, then Safari Websites → While Using. Also Settings → Apps → Safari → Location → Allow.': ['iPhone: Definições → Privacidade e segurança → Serviços de localização → ligar, depois Websites do Safari → Ao usar a app. E Definições → Apps → Safari → Localização → Permitir.', 'iPhone: Instellingen → Privacy en beveiliging → Locatievoorzieningen → aan, dan Safari-websites → Bij gebruik van app. Ook Instellingen → Apps → Safari → Locatie → Sta toe.', 'iPhone : Réglages → Confidentialité et sécurité → Service de localisation → activer, puis Sites web Safari → Lorsque l’app est active. Aussi Réglages → Apps → Safari → Position → Autoriser.'],
+      'Android: tap the icon left of the address → Permissions → Location → Allow. Turn on the phone location.': ['Android: toca no ícone à esquerda do endereço → Permissões → Localização → Permitir. Liga a localização do telemóvel.', 'Android: tik op het icoon links van het adres → Rechten → Locatie → Toestaan. Zet locatie op de telefoon aan.', 'Android : touche l’icône à gauche de l’adresse → Autorisations → Position → Autoriser. Active la localisation du téléphone.'],
+      'Allow location for this site in the browser settings.': ['Permite a localização para este site nas definições do browser.', 'Sta locatie voor deze site toe in de browserinstellingen.', 'Autorise la position pour ce site dans les réglages du navigateur.'],
+      'I ALLOWED IT — TRY AGAIN': ['JÁ PERMITI — TENTAR DE NOVO', 'TOEGESTAAN — OPNIEUW', 'AUTORISÉ — RÉESSAYER'],
+      '📍 ACTIVATE LOCATION': ['📍 ATIVAR LOCALIZAÇÃO', '📍 LOCATIE AANZETTEN', '📍 ACTIVER LA POSITION'],
+      'SEARCHING…': ['A PROCURAR…', 'ZOEKEN…', 'RECHERCHE…'],
+      'CONTINUE WITHOUT GPS': ['CONTINUAR SEM GPS', 'DOORGAAN ZONDER GPS', 'CONTINUER SANS GPS'],
+      'CONTINUE WITHOUT COMPASS': ['CONTINUAR SEM BÚSSOLA', 'DOORGAAN ZONDER KOMPAS', 'CONTINUER SANS BOUSSOLE'],
+      '🧭 TURN ON YOUR COMPASS': ['🧭 LIGA A TUA BÚSSOLA', '🧭 ZET JE KOMPAS AAN', '🧭 ACTIVE TA BOUSSOLE'],
+      'So your team sees where you are looking. Tap the button, then allow motion and orientation.': ['Para a equipa ver para onde estás a olhar. Toca no botão e depois permite o movimento e a orientação.', 'Zodat je team ziet waar je kijkt. Tik op de knop en sta beweging en oriëntatie toe.', 'Pour que ton équipe voie où tu regardes. Touche le bouton, puis autorise le mouvement et l’orientation.'],
+      '🧭 ACTIVATE COMPASS': ['🧭 ATIVAR BÚSSOLA', '🧭 KOMPAS AANZETTEN', '🧭 ACTIVER LA BOUSSOLE'],
+      '⚡ SQUAD ATTENTION — %s!': ['⚡ ATENÇÃO EQUIPA — %s!', '⚡ LET OP TEAM — %s!', '⚡ ATTENTION ÉQUIPE — %s !'],
+      '+1 KILL logged': ['+1 KILL registado', '+1 KILL geregistreerd', '+1 KILL enregistré'],
+      '🌙 NVG NIGHT MODE ON': ['🌙 MODO NOTURNO LIGADO', '🌙 NACHTMODUS AAN', '🌙 MODE NUIT ACTIVÉ'],
+      '🌙 NVG NIGHT MODE OFF': ['🌙 MODO NOTURNO DESLIGADO', '🌙 NACHTMODUS UIT', '🌙 MODE NUIT DÉSACTIVÉ'],
+      'STATUS: %s': ['ESTADO: %s', 'STATUS: %s', 'ÉTAT : %s'],
+      'NO COMPASS HEADING — SENT WITHOUT DIRECTION': ['SEM BÚSSOLA — ENVIADO SEM DIREÇÃO', 'GEEN KOMPAS — ZONDER RICHTING VERSTUURD', 'PAS DE BOUSSOLE — ENVOYÉ SANS DIRECTION'],
+      'COMPASS BLOCKED — CLOSE THE BROWSER AND OPEN THE LINK AGAIN': ['BÚSSOLA BLOQUEADA — FECHA O BROWSER E ABRE O LINK DE NOVO', 'KOMPAS GEBLOKKEERD — SLUIT DE BROWSER EN OPEN DE LINK OPNIEUW', 'BOUSSOLE BLOQUÉE — FERME LE NAVIGATEUR ET ROUVRE LE LIEN'],
+      '⚡ SQUAD ALERT SENT!': ['⚡ ALERTA ENVIADO À EQUIPA!', '⚡ TEAMALARM VERSTUURD!', '⚡ ALERTE ENVOYÉE !'],
+      'PING %s SENT': ['PING %s ENVIADO', 'MARKERING %s VERSTUURD', 'REPÈRE %s ENVOYÉ'],
+      'HOLD THE ALERT BUTTON': ['MANTÉM PREMIDO EM ALERTA', 'HOUD DE ALARMKNOP INGEDRUKT', 'MAINTIENS LE BOUTON ALERTE'],
+      'MATCH %sm STARTED': ['PARTIDA %sm INICIADA', 'SPEL VAN %sm GESTART', 'PARTIE DE %sm LANCÉE'],
+      'TIMER STOPPED': ['CRONÓMETRO PARADO', 'TIMER GESTOPT', 'CHRONO ARRÊTÉ'],
+      'ZONE %s MARKED': ['ZONA %s MARCADA', 'ZONE %s GEMARKEERD', 'ZONE %s MARQUÉE'],
+      'MARKING DELETED': ['MARCAÇÃO APAGADA', 'MARKERING GEWIST', 'REPÈRE EFFACÉ'],
+      'ALL MARKINGS CLEARED': ['MARCAÇÕES APAGADAS', 'ALLE MARKERINGEN GEWIST', 'TOUS LES REPÈRES EFFACÉS'],
+      'ROOM %s ACTIVE': ['SALA %s ATIVA', 'KAMER %s ACTIEF', 'SALON %s ACTIF'],
+      // 2026-12-15: modes, menus, orders, voice, man down, power saver (same words as the Android app)
+      'CONNECT': ['LIGAR', 'VERBINDEN', 'CONNECTER'],
+      'MAP': ['MAPA', 'KAART', 'CARTE'],
+      'GAME': ['JOGO', 'SPEL', 'JEU'],
+      'APP MODE': ['MODO DA APP', 'APP-MODUS', 'MODE DE L\'APP'],
+      'BASE': ['BASE', 'BASIS', 'BASE'],
+      'ADVANCED': ['AVANÇADO', 'GEAVANCEERD', 'AVANCÉ'],
+      'BASE MODE': ['MODO BASE', 'BASISMODUS', 'MODE BASE'],
+      'ADVANCED MODE': ['MODO AVANÇADO', 'GEAVANCEERDE MODUS', 'MODE AVANCÉ'],
+      'Game essentials: map, score, KILL/HIT, pings, talk, combat lock and SOS.': ['O essencial: mapa, pontuação, KILL/HIT, pings, falar, combat lock e SOS.', 'De basis: kaart, score, KILL/HIT, markeringen, praten, combat lock en SOS.', 'L\'essentiel : carte, score, KILL/HIT, repères, parler, combat lock et SOS.'],
+      'Everything: also orders, squad alert, medic, map tools, NVG, follow, respawn, timers.': ['Tudo: também ordens, alerta de equipa, médico, ferramentas do mapa, NVG, seguir, respawn, cronómetro.', 'Alles: ook bevelen, teamalarm, medic, kaarttools, NVG, volgen, respawn, timers.', 'Tout : aussi ordres, alerte d\'équipe, médic, outils de carte, NVG, suivre, réapparition, minuteurs.'],
+      'BATTERY & SAFETY': ['BATERIA E SEGURANÇA', 'BATTERIJ & VEILIGHEID', 'BATTERIE & SÉCURITÉ'],
+      'POWER SAVER: %s': ['POUPANÇA: %s', 'ENERGIEBESPARING: %s', 'ÉCONOMIE : %s'],
+      'FALL ALERT: %s': ['ALERTA DE QUEDA: %s', 'VALALARM: %s', 'ALERTE CHUTE : %s'],
+      'STILL ALERT: %s': ['ALERTA PARADO: %s', 'STILSTAND-ALARM: %s', 'ALERTE IMMOBILE : %s'],
+      'ON': ['LIGADO', 'AAN', 'ACTIF'],
+      'POWER SAVER ON: GPS every 8 s': ['POUPANÇA LIGADA: GPS a cada 8 s', 'ENERGIEBESPARING AAN: GPS elke 8 s', 'ÉCONOMIE ACTIVÉE : GPS toutes les 8 s'],
+      'POWER SAVER OFF': ['POUPANÇA DESLIGADA', 'ENERGIEBESPARING UIT', 'ÉCONOMIE DÉSACTIVÉE'],
+      '🎙 HOLD TO TALK': ['🎙 SEGURA PARA FALAR', '🎙 HOUD VAST OM TE PRATEN', '🎙 MAINTIENS POUR PARLER'],
+      '● REC — RELEASE TO SEND': ['● A GRAVAR — LARGA PARA ENVIAR', '● OPNAME — LOSLATEN OM TE STUREN', '● ENREG. — RELÂCHE POUR ENVOYER'],
+      'Too short: hold while you talk': ['Muito curto: segura enquanto falas', 'Te kort: houd vast terwijl je praat', 'Trop court : maintiens pendant que tu parles'],
+      '🎙 Voice sent (%ss)': ['🎙 Voz enviada (%ss)', '🎙 Spraak verstuurd (%ss)', '🎙 Voix envoyée (%ss)'],
+      'Microphone not available': ['Microfone indisponível', 'Microfoon niet beschikbaar', 'Micro indisponible'],
+      'No microphone permission': ['Sem autorização do microfone', 'Geen toestemming voor microfoon', 'Pas d\'autorisation du micro'],
+      'NOT SENT: NO NETWORK': ['NÃO ENVIADO: SEM REDE', 'NIET VERSTUURD: GEEN NETWERK', 'NON ENVOYÉ : PAS DE RÉSEAU'],
+      '📣 ORDERS': ['📣 ORDENS', '📣 BEVELEN', '📣 ORDRES'],
+      '📣 ORDER TO MY SQUAD': ['📣 ORDEM PARA A MINHA EQUIPA', '📣 BEVEL AAN MIJN TEAM', '📣 ORDRE À MON ÉQUIPE'],
+      'ORDERS TO MY SQUAD (EVERYONE ANSWERS OK)': ['ORDENS PARA A EQUIPA (TODOS RESPONDEM OK)', 'BEVELEN AAN MIJN TEAM (IEDEREEN ANTWOORDT OK)', 'ORDRES À MON ÉQUIPE (CHACUN RÉPOND OK)'],
+      '📣 YOUR ORDER: %s • OK %s/%s': ['📣 A TUA ORDEM: %s • OK %s/%s', '📣 JOUW BEVEL: %s • OK %s/%s', '📣 TON ORDRE : %s • OK %s/%s'],
+      'ORDER SENT: %s': ['ORDEM ENVIADA: %s', 'BEVEL VERSTUURD: %s', 'ORDRE ENVOYÉ : %s'],
+      'HOLD': ['MANTER', 'HOUDEN', 'TENIR'],
+      'ATTACK': ['ATACAR', 'AANVALLEN', 'ATTAQUER'],
+      'DEFEND': ['DEFENDER', 'VERDEDIGEN', 'DÉFENDRE'],
+      'RETREAT': ['RETIRAR', 'TERUGTREKKEN', 'REPLI'],
+      'ARE YOU OK?': ['ESTÁS BEM?', 'GAAT HET?', 'ÇA VA ?'],
+      'I\'M OK': ['ESTOU BEM', 'MET MIJ GAAT HET', 'JE VAIS BIEN'],
+      'SOS TO THE TEAM IN %ss': ['SOS PARA A EQUIPA EM %ss', 'SOS NAAR HET TEAM OVER %ss', 'SOS À L\'ÉQUIPE DANS %ss'],
+      '📊 MATCH SUMMARY': ['📊 RESUMO DA PARTIDA', '📊 SPELOVERZICHT', '📊 RÉSUMÉ DE LA PARTIE'],
+      '📍 So the iPhone stops asking: Settings → Apps → Safari → Location: Allow, and Microphone: Allow. Open the app from its Home Screen icon.': ['📍 Para o iPhone deixar de perguntar: Ajustes → Apps → Safari → Localização: Permitir, e Microfone: Permitir. Abre a app pelo ícone do ecrã principal.', '📍 Zodat de iPhone niet meer vraagt: Instellingen → Apps → Safari → Locatie: Sta toe, en Microfoon: Sta toe. Open de app via het icoon op het beginscherm.', '📍 Pour que l\'iPhone ne demande plus : Réglages → Apps → Safari → Position : Autoriser, et Micro : Autoriser. Ouvre l\'app depuis son icône sur l\'écran d\'accueil.'],
+      '📊 MATCH SUMMARY • K:%s D:%s • kills and deaths on the map': ['📊 RESUMO DA PARTIDA • K:%s D:%s • abates e mortes no mapa', '📊 SPELOVERZICHT • K:%s D:%s • kills en doden op de kaart', '📊 RÉSUMÉ DE LA PARTIE • K:%s D:%s • kills et morts sur la carte'],
+      '📡 LORA': ['📡 LORA', '📡 LORA', '📡 LORA'],
+      'CACHE': ['GUARDAR', 'CACHE', 'CACHE'],
+      '📶 BT': ['📶 BT', '📶 BT', '📶 BT'],
+      '📶 BT %s': ['📶 BT %s', '📶 BT %s', '📶 BT %s'],
+      '● BT: CLEAR': ['● BT: LIMPO', '● BT: VRIJ', '● BT : RAS'],
+      'BT PROXIMITY SENSOR': ['SENSOR DE PROXIMIDADE BT', 'BT-NABIJHEIDSSENSOR', 'CAPTEUR DE PROXIMITÉ BT'],
+      'IGNORE SQUAD (<10M)': ['IGNORAR EQUIPA (<10M)', 'NEGEER TEAM (<10M)', 'IGNORER ÉQUIPE (<10M)'],
+      'RESET': ['LIMPAR', 'RESET', 'RÉINIT.'],
+      'Ignored devices: %s': ['Aparelhos ignorados: %s', 'Genegeerde apparaten: %s', 'Appareils ignorés : %s'],
+      'Squad calibrated: %s BT devices ignored': ['Equipa calibrada: %s aparelhos BT ignorados', 'Team gekalibreerd: %s BT-apparaten genegeerd', 'Équipe calibrée : %s appareils BT ignorés'],
+      'BT ignore list cleared': ['Lista BT limpa', 'BT-negeerlijst gewist', 'Liste BT effacée'],
+      '📶 OFFLINE VOICE: %s phones near · always on': ['📶 VOZ SEM REDE: %s telemóveis perto · sempre ligada', '📶 OFFLINE SPRAAK: %s telefoons dichtbij · altijd aan', '📶 VOIX HORS LIGNE : %s téléphones proches · toujours active'],
+      '🎙 Voice sent offline (%ss)': ['🎙 Voz enviada sem rede (%ss)', '🎙 Spraak offline verstuurd (%ss)', '🎙 Voix envoyée hors ligne (%ss)'],
+      '📡 LORA RADIO (BLUETOOTH)': ['📡 RÁDIO LORA (BLUETOOTH)', '📡 LORA-RADIO (BLUETOOTH)', '📡 RADIO LORA (BLUETOOTH)'],
+      'NOT CONNECTED': ['DESLIGADO', 'NIET VERBONDEN', 'NON CONNECTÉ'],
+      'SEARCHING...': ['A PROCURAR...', 'ZOEKEN...', 'RECHERCHE...'],
+      'CONNECTING TO %s...': ['A LIGAR A %s...', 'VERBINDEN MET %s...', 'CONNEXION À %s...'],
+      'CONNECTED: %s': ['LIGADO: %s', 'VERBONDEN: %s', 'CONNECTÉ : %s'],
+      'DISCONNECT': ['DESLIGAR', 'VERBREKEN', 'DÉCONNECTER'],
+      'CONNECTION: Bluetooth Low Energy only. No USB, no Wi-Fi.': ['LIGAÇÃO: só Bluetooth Low Energy. Sem cabo, sem Wi-Fi.', 'VERBINDING: alleen Bluetooth Low Energy. Geen USB, geen Wi-Fi.', 'CONNEXION : Bluetooth Low Energy uniquement. Sans câble ni Wi-Fi.'],
+      '✔ AIRSOFT-W (DIY LoRa watch, ESP32-S3 868 MHz): full squad GPS, status, battery, pings and SOS without internet.': ['✔ AIRSOFT-W (relógio/rádio LoRa DIY, ESP32-S3 868 MHz): GPS da equipa, estado, bateria, marcações e SOS sem internet.', '✔ AIRSOFT-W (DIY LoRa-horloge, ESP32-S3 868 MHz): volledig team-GPS, status, batterij, pings en SOS zonder internet.', '✔ AIRSOFT-W (montre/radio LoRa DIY, ESP32-S3 868 MHz) : GPS équipe, statut, batterie, repères et SOS sans internet.'],
+      '✔ Meshtastic (Heltec, T-Beam, T1000-E, RAK): Protobuf position, callsign and battery sync over BLE.': ['✔ Meshtastic (Heltec, T-Beam, T1000-E, RAK): posição, nome e bateria por BLE.', '✔ Meshtastic (Heltec, T-Beam, T1000-E, RAK): positie, roepnaam en batterij via BLE.', '✔ Meshtastic (Heltec, T-Beam, T1000-E, RAK) : position, indicatif et batterie via BLE.'],
+      'HOW: turn on Bluetooth, power your LoRa radio next to the iPhone and tap CONNECT. No pairing in iOS Settings.': ['COMO: liga o Bluetooth, liga o rádio LoRa encostado ao iPhone e toca em LIGAR. Não emparelhar nas Definições do iOS.', 'HOE: zet Bluetooth aan, zet je LoRa-radio naast de iPhone aan en tik op VERBINDEN. Niet koppelen in iOS-instellingen.', 'COMMENT : active le Bluetooth, allume ta radio LoRa près de l\'iPhone et touche CONNECTER. Ne pas jumeler dans Réglages iOS.'],
+      '📥 Caching offline map (%s/%s)...': ['📥 A guardar mapa offline (%s/%s)...', '📥 Offline kaart opslaan (%s/%s)...', '📥 Mise en cache de la carte (%s/%s)...'],
+      '✓ Offline map saved (%s tiles: SAT + TOPO)': ['✓ Mapa offline guardado (%s blocos: SAT + TOPO)', '✓ Offline kaart opgeslagen (%s tegels: SAT + TOPO)', '✓ Carte hors ligne enregistrée (%s tuiles : SAT + TOPO)'],
+      'CAREER PROFILE': ['PERFIL DE CARREIRA', 'CARRIÈREPROFIEL', 'PROFIL DE CARRIÈRE'],
+      'CAREER PROFILE — %s': ['PERFIL DE CARREIRA — %s', 'CARRIÈREPROFIEL — %s', 'PROFIL DE CARRIÈRE — %s'],
+      'GAMES': ['JOGOS', 'SPELLEN', 'PARTIES'],
+      'KILLS': ['ABATES', 'KILLS', 'KILLS'],
+      'DEATHS': ['MORTES', 'DODEN', 'MORTS'],
+      '💾 SAVE MATCH TO HISTORY': ['💾 GUARDAR PARTIDA NO HISTÓRICO', '💾 SPEL OPSLAAN IN GESCHIEDENIS', '💾 ENREGISTRER LA PARTIE'],
+      'RECENT MATCHES': ['PARTIDAS RECENTES', 'RECENTE SPELLEN', 'PARTIES RÉCENTES'],
+      'No matches saved yet.': ['Ainda sem partidas guardadas.', 'Nog geen opgeslagen spellen.', 'Aucune partie enregistrée.'],
+      'ROOM %s': ['SALA %s', 'KAMER %s', 'SALLE %s'],
+      'Match saved! Career: %sK / %sD': ['Partida guardada! Carreira: %sK / %sD', 'Spel opgeslagen! Carrière: %sK / %sD', 'Partie enregistrée ! Carrière : %sK / %sD'],
+      '🍎 IPHONE': ['🍎 IPHONE', '🍎 IPHONE', '🍎 IPHONE'],
+      '🍎 IPHONE TESTFLIGHT — INVITE TEAMMATE': ['🍎 TESTFLIGHT IPHONE — CONVIDAR COLEGA', '🍎 IPHONE TESTFLIGHT — TEAMGENOOT UITNODIGEN', '🍎 TESTFLIGHT IPHONE — INVITER UN COÉQUIPIER'],
+      'Enter the Apple ID / iCloud email of an iPhone teammate to send them a TestFlight beta invitation.': ['Escreve o nome e o email da conta Apple / iCloud do colega com iPhone para participar no teste pelo TestFlight.', 'Vul de naam en het Apple ID / iCloud-e-mailadres van een teamgenoot met iPhone in voor een TestFlight-uitnodiging.', 'Entre le nom et l\'e-mail Apple ID / iCloud d\'un coéquipier sur iPhone pour l\'inviter sur TestFlight.'],
+      '🍎 JOIN IPHONE TEST': ['🍎 PARTICIPAR NO TESTE IPHONE', '🍎 DEELNEMEN AAN IPHONE-TEST', '🍎 REJOINDRE LE TEST IPHONE'],
+      'Enter a valid email': ['Escreve um email válido', 'Vul een geldig e-mailadres in', 'Entre un e-mail valide'],
+      '✓ Request registered for %s! Check email shortly for the Apple TestFlight invite.': ['✓ Pedido registado para %s! Verifica o email em breve para aceitar o convite da Apple TestFlight.', '✓ Aanvraag geregistreerd voor %s! Controleer binnenkort je e-mail voor de Apple TestFlight-uitnodiging.', '✓ Demande enregistrée pour %s ! Vérifie tes e-mails pour accepter l\'invitation Apple TestFlight.'],
+    };
+    const LANG_COLUMN = { pt: 0, nl: 1, fr: 2 };
+    const LANG = (() => {
+      const asked = new URLSearchParams(location.search).get('lang');
+      const known = code => code === 'en' || Object.prototype.hasOwnProperty.call(LANG_COLUMN, code);
+      if (known(asked)) { localStorage.setItem('lt_lang', asked); return asked; }
+      const saved = localStorage.getItem('lt_lang');
+      return known(saved) ? saved : 'en';
+    })();
+
+    // tr('English text %s', value) gives the text in the chosen language.
+    function tr(english, ...values) {
+      const row = Object.prototype.hasOwnProperty.call(I18N, english) ? I18N[english] : null;
+      let text = row && LANG !== 'en' ? row[LANG_COLUMN[LANG]] : english;
+      for (const value of values) text = text.replace('%s', () => value);
+      return text;
+    }
+
+    // Warnings sit under the top bar, however many lines it takes in this language and screen.
+    new ResizeObserver(() => {
+      const bottom = document.querySelector('.top-stack').getBoundingClientRect().bottom;
+      document.documentElement.style.setProperty('--below-top', Math.round(bottom + 6) + 'px');
+    }).observe(document.querySelector('.top-stack'));
+
+    // Translates the fixed text of the page once, before any code writes to it.
+    (function translatePage() {
+      document.documentElement.lang = LANG;
+      if (LANG === 'en') return;
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.parentElement && node.parentElement.closest('script,style')) continue;
+        const text = node.nodeValue.replace(/\s+/g, ' ').trim();
+        if (Object.prototype.hasOwnProperty.call(I18N, text)) node.nodeValue = tr(text);
+      }
+      document.querySelectorAll('input[placeholder]').forEach(el => el.placeholder = tr(el.placeholder));
+    })();
+
+    const DEFAULT_FB = 'https://logan-tech-airsoft-default-rtdb.europe-west1.firebasedatabase.app';
+    // Web API Key from Firebase project settings (not a secret). Blank turns sign-in off.
+    // The Android app has its own copy in TacticalPrefs.kt.
+    const FB_API_KEY = 'AIzaSyBdmfbBG1laNTrpYCCYB7rqWjM9tBVF1Rw';
+    const AUTH_SIGNUP_URL = 'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=';
+    const AUTH_REFRESH_URL = 'https://securetoken.googleapis.com/v1/token?key=';
+
+    // ================= ANONYMOUS SIGN-IN (mirror of AnonymousAuth.kt) =================
+    let idToken = '';
+    let tokenExpiresAt = 0;
+    let authRetryAt = 0;
+    let authPending = null;
+
+    function getToken() {
+      if (!FB_API_KEY) return Promise.resolve(null);
+      if (idToken && Date.now() < tokenExpiresAt) return Promise.resolve(idToken);
+      if (Date.now() < authRetryAt) return Promise.resolve(null);
+      authPending = authPending || signIn().finally(() => authPending = null);
+      return authPending;
+    }
+
+    async function signIn() {
+      const backOff = () => { authRetryAt = Date.now() + 20000; return null; };
+      const accept = (token, refresh, expiresIn) => {
+        if (!token) return backOff();
+        idToken = token;
+        tokenExpiresAt = Date.now() + ((Number(expiresIn) || 3600) - 300) * 1000;
+        if (refresh) localStorage.setItem('lt_refresh', refresh);
+        return token;
+      };
+      try {
+        const refresh = localStorage.getItem('lt_refresh');
+        if (refresh) {
+          const res = await fetch(AUTH_REFRESH_URL + FB_API_KEY, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(refresh)
+          });
+          if (res.ok) {
+            const d = await res.json();
+            return accept(d.id_token, d.refresh_token, d.expires_in);
+          }
+          // Only a rejected token justifies a new account; a bad connection does not.
+          if (res.status !== 400) return backOff();
+          localStorage.removeItem('lt_refresh');
+        }
+        const res = await fetch(AUTH_SIGNUP_URL + FB_API_KEY, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{"returnSecureToken":true}'
+        });
+        if (!res.ok) return backOff();
+        const d = await res.json();
+        return accept(d.idToken, d.refreshToken, d.expiresIn);
+      } catch {
+        return backOff();
+      }
+    }
+
+    // The login token only goes to the team database, never to a server typed in by hand.
+    async function fbFetch(url, options, mayRetry = true) {
+      if (window.LT_LEAVING) return new Promise(() => { });
+      const token = cfg.fbUrl === DEFAULT_FB ? await getToken() : null;
+      const res = await fetch(token ? `${url}?auth=${token}` : url, options);
+      if (res.status === 401 && token && mayRetry) {
+        if (idToken === token) tokenExpiresAt = 0;
+        return fbFetch(url, options, false);
+      }
+      // Still refused with a valid login: this device has not given the access code yet.
+      if (res.status === 401 && token && await joinTeamAccess(token)) return fbFetch(url, options, false);
+      return res;
+    }
+
+    // ================= ACCESS CODE (checked by the database rules) =================
+    let joining = null;
+    let codeGateDismissed = false;
+    async function sendAccessCode(token, code) {
+      const uid = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).user_id;
+      const res = await fetch(`${cfg.fbUrl}/members/${uid}.json?auth=${token}`, { method: 'PUT', body: JSON.stringify(code) });
+      return res.ok;
+    }
+    async function joinTeamAccess(token) {
+      joining = joining || (async () => {
+        const saved = localStorage.getItem('lt_code');
+        if (saved && await sendAccessCode(token, saved)) return true;
+        if (!codeGateDismissed) askAccessCode(token);
+        return false;
+      })().catch(() => false).finally(() => joining = null);
+      return joining;
+    }
+    function askAccessCode(token) {
+      if (document.getElementById('codeGate')) return;
+      const el = (tag, css, text) => { const n = document.createElement(tag); n.style.cssText = css; if (text) n.textContent = text; return n; };
+      const back = el('div', 'position:fixed;inset:0;z-index:9800;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;padding:14px;');
+      back.id = 'codeGate';
+      const box = el('div', 'background:#111610;border:1.4px solid #C8844A;border-radius:8px;padding:16px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px;font-family:monospace;color:#E2D5B5;');
+      const input = el('input', 'background:#0A0D09;border:1px solid #6E4523;color:#fff;padding:10px;font:700 16px monospace;text-align:center;text-transform:uppercase;');
+      input.placeholder = 'WOLF-XXXX-XXXX';
+      input.autocapitalize = 'characters';
+      const msg = el('div', 'color:#f87171;font-size:11px;min-height:14px;');
+      const ok = el('button', 'flex:none;', tr('ENTER'));
+      ok.className = 'mil-btn';
+      const later = el('button', 'flex:none;', tr('LATER'));
+      later.className = 'mil-btn';
+      ok.onclick = async () => {
+        const code = input.value.trim().toUpperCase();
+        if (!code) return;
+        try {
+          if (await sendAccessCode(await getToken() || token, code)) {
+            localStorage.setItem('lt_code', code);
+            back.remove();
+            pushSelf();
+            pollRoom();
+          } else msg.textContent = tr('Wrong code');
+        } catch { msg.textContent = tr('⚠ NO NETWORK'); }
+      };
+      input.onkeydown = e => { if (e.key === 'Enter') ok.onclick(); };
+      later.onclick = () => { codeGateDismissed = true; back.remove(); };
+      box.append(el('div', 'font-weight:900;color:#C8844A;', tr('🔒 TEAM ACCESS CODE')),
+        el('div', 'font-size:11px;color:#8C9484;', tr('Ask the team leader for the code.')), input, msg, ok, later);
+      back.append(box);
+      document.body.append(back);
+    }
+
+    // Same rule as intro.html, so everybody ends up with the exact same team name.
+    function cleanTeam(value) {
+      return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+        .replace(/\s+/g, '-').replace(/[^A-Z0-9_-]/g, '').slice(0, 32);
+    }
+
+    // A shared link can carry the room: .../?room=NAME
+    const linkRoom = cleanTeam(new URLSearchParams(location.search).get('room'));
+    if (linkRoom) localStorage.setItem('lt_room', linkRoom);
+
+    // Load or initialize persistent player profile
+    const cfg = {
+      id: localStorage.getItem('lt_pid') || ('ios_' + Math.random().toString(36).slice(2, 9)),
+      callsign: localStorage.getItem('lt_callsign') || 'GHOST',
+      roomCode: localStorage.getItem('lt_room') || 'ALFA-42',
+      team: localStorage.getItem('lt_team') || 'ALPHA',
+      fbUrl: localStorage.getItem('lt_fb') || DEFAULT_FB
+    };
+    localStorage.setItem('lt_pid', cfg.id);
+
+    const selfState = {
+      id: cfg.id,
+      callsign: cfg.callsign,
+      team: cfg.team,
+      status: 'ALIVE',
+      lat: 0,
+      lng: 0,
+      headingDeg: 0,
+      accuracyMeters: 5,
+      kills: 0,
+      deaths: 0,
+      batteryPct: -1,
+      lastUpdatedMs: Date.now()
+    };
+
+    if (navigator.getBattery) {
+      navigator.getBattery().then(b => {
+        const upd = () => { selfState.batteryPct = Math.round(b.level * 100); };
+        upd();
+        b.addEventListener('levelchange', upd);
+      }).catch(() => { });
+    }
+
+    let roomData = { players: {}, pings: {}, kills: {}, deaths: {}, zones: {}, routes: {}, meta: {}, orders: {}, voice: {} };
+    let autoCentered = false;
+    let gpsProblem = null; // null, 'waiting' or 'denied'
+    let gpsDismissed = false;
+    let gpsSearching = false;
+    let gpsWatchId = null;
+    let headingKnownAt = 0;
+    let compassSeen = false;
+    let compassAsk = false; // the phone wants a tap before it hands over the compass
+    let compassDismissed = false;
+    let popupForCompass = false;
+    let iosAlphaOffset = null;
+    let drawnHeading = 0, drawnAt = 0, sentHeading = 0, sentAt = 0;
+    let pendingLatLng = null;
+    let lastRadioAt = 0;
+    let bloodhoundTargetId = null;
+    let rulerMode = false;
+    let rulerPoints = [];
+    let drawRouteMode = false;
+    let draftRoutePoints = [];
+    const seenAlerts = new Set();
+    // Modes, menus, orders, voice, man down, power saver (see the block after sendRadio).
+    let advanced = localStorage.getItem('lt_mode') === 'adv';
+    let openMenuName = null;
+    let summaryOpen = false;
+    const localAcks = {};
+    const dismissedOrders = new Set();
+    const cuedOrders = new Set();
+    const voiceHeard = new Set();
+    let powerSaver = localStorage.getItem('lt_saver') === '1';
+    let fallAlert = localStorage.getItem('lt_fall') === '1';
+    let stillMinutes = Number(localStorage.getItem('lt_still')) || 0;
+    let lastMotionAt = Date.now();
+    let manDownAt = 0;
+
+    // ================= SHARED FIELD RULES (mirror of TacticalLogic.kt) =================
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function hasFix(o) { return !!(o && (o.lat || o.lng)); }
+
+    function angleDiff(a, b) { return ((a - b + 540) % 360) - 180; }
+
+    function friendliesInLineOfFire(lat, lng, facingDeg) {
+      if (!lat && !lng) return [];
+      return Object.values(roomData.players)
+        .filter(p => p.id !== selfState.id && p.team === selfState.team && p.status !== 'HIT' && hasFix(p))
+        .map(p => ({ p, d: distMeters(lat, lng, p.lat, p.lng) }))
+        .filter(x => x.d >= 2 && x.d <= 100 && Math.abs(angleDiff(calcBearingDeg(lat, lng, x.p.lat, x.p.lng), facingDeg)) <= 15)
+        .sort((a, b) => a.d - b.d);
+    }
+
+    // Crosses bearing reports (taken from the reporter's own position) from two operators.
+    function triangulate(now) {
+      const reports = Object.values(roomData.pings)
+        .filter(p => p.type === 'ENEMY' && p.fromReporter && p.facingDeg != null && p.team === selfState.team && p.expiresAtMs > now && hasFix(p))
+        .sort((a, b) => b.createdAtMs - a.createdAtMs);
+      const found = [];
+      for (let i = 0; i < reports.length; i++) {
+        for (let j = i + 1; j < reports.length; j++) {
+          const a = reports[i], b = reports[j];
+          if ((a.authorId || a.authorCallsign) === (b.authorId || b.authorCallsign)) continue;
+          if (Math.abs(a.createdAtMs - b.createdAtMs) > 25000) continue;
+          const cosLat = Math.max(0.01, Math.cos(a.lat * Math.PI / 180));
+          const wx = (b.lng - a.lng) * 111320 * cosLat, wy = (b.lat - a.lat) * 111320;
+          const ra = a.facingDeg * Math.PI / 180, rb = b.facingDeg * Math.PI / 180;
+          const ax = Math.sin(ra), ay = Math.cos(ra), bx = Math.sin(rb), by = Math.cos(rb);
+          const cross = ax * by - ay * bx;
+          if (Math.abs(cross) < 0.17) continue;
+          const alongA = (wx * by - wy * bx) / cross, alongB = (wx * ay - wy * ax) / cross;
+          if (alongA < 5 || alongA > 200 || alongB < 5 || alongB > 200) continue;
+          const lat = a.lat + ay * alongA / 111320, lng = a.lng + ax * alongA / (111320 * cosLat);
+          if (found.some(f => distMeters(f.lat, f.lng, lat, lng) <= 15)) continue;
+          found.push({ lat, lng, who: `${a.authorCallsign} + ${b.authorCallsign}` });
+        }
+      }
+      return found;
+    }
+
+    // ================= HOLD-TO-CONFIRM =================
+    function bindHold(el, onConfirm) {
+      let timer = null;
+      const stop = () => {
+        clearTimeout(timer);
+        timer = null;
+        el.classList.remove('holding');
+      };
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        unlockAudio();
+        el.classList.add('holding');
+        timer = setTimeout(() => { stop(); onConfirm(); }, 3000);
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => el.addEventListener(t, stop));
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+
+    // ================= REAL EMERGENCY (SOS) =================
+    let ownSos = null;
+    let ownSosPending = false;
+    const sosRooms = new Set();
+    const cancelledSos = new Set();
+    const silencedSos = new Set();
+    const alarmedSos = new Set();
+    let audioCtx = null;
+    let alarmTimer = null;
+
+    // Safari only plays sound after a touch, so the first touch arms the siren.
+    function unlockAudio() {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      } catch { }
+    }
+    window.addEventListener('pointerdown', unlockAudio);
+
+    function beep() {
+      if (navigator.vibrate) navigator.vibrate([700, 200, 700]);
+      if (!audioCtx) return;
+      [0, 0.35, 0.7].forEach((at, i) => {
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = i % 2 ? 660 : 990;
+        gain.gain.value = 0.25;
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + at);
+        osc.stop(audioCtx.currentTime + at + 0.3);
+      });
+    }
+
+    function startAlarm() {
+      stopAlarm();
+      let left = 40;
+      beep();
+      alarmTimer = setInterval(() => { if (--left <= 0) stopAlarm(); else beep(); }, 2200);
+    }
+
+    function stopAlarm() {
+      clearInterval(alarmTimer);
+      alarmTimer = null;
+    }
+
+    function activeSos() {
+      const now = Date.now();
+      return Object.values(roomData.pings).filter(p => p.type === 'SOS' && p.expiresAtMs > now);
+    }
+
+    async function uploadSos(sos) {
+      const room = cfg.roomCode;
+      sosRooms.add(room);
+      while (ownSos === sos && sos.expiresAtMs > Date.now()) {
+        if (await fbPut(`pings/${sos.id}`, sos, room)) {
+          // Cancelled while the request was in flight: take it back down.
+          if (ownSos !== sos) { fbPut(`pings/${sos.id}`, null, room); return; }
+          if (room !== cfg.roomCode) return;
+          ownSosPending = false;
+          renderUI();
+          return;
+        }
+        await new Promise(r => setTimeout(r, 3000));
+      }
+    }
+
+    function sendSos() {
+      if (activeSos().some(p => p.authorId === selfState.id)) return;
+      const now = Date.now();
+      ownSos = {
+        id: 'sos_' + now.toString(36) + Math.random().toString(36).slice(2, 6), type: 'SOS',
+        authorId: selfState.id, authorCallsign: selfState.callsign, team: selfState.team,
+        lat: selfState.lat, lng: selfState.lng, createdAtMs: now, expiresAtMs: now + 1800000
+      };
+      ownSosPending = true;
+      roomData.pings[ownSos.id] = ownSos;
+      sosRooms.clear();
+      uploadSos(ownSos);
+      renderUI();
+    }
+
+    function cancelSos() {
+      const mine = activeSos().filter(p => p.authorId === selfState.id);
+      ownSos = null;
+      ownSosPending = false;
+      const rooms = new Set([...sosRooms, cfg.roomCode]);
+      sosRooms.clear();
+      mine.forEach(p => { cancelledSos.add(p.id); delete roomData.pings[p.id]; rooms.forEach(room => removeRemote(p.id, room)); });
+      showToast(tr('SOS CANCELLED'));
+      renderUI();
+    }
+
+    async function removeRemote(id, room, attempts = 100) {
+      if (!(await fbPut(`pings/${id}`, null, room)) && attempts > 0) setTimeout(() => removeRemote(id, room, attempts - 1), 3000);
+    }
+
+    // An active SOS follows the operator into a new room; the old room keeps it too.
+    function carrySosIntoRoom() {
+      if (!ownSos || ownSos.expiresAtMs <= Date.now() || sosRooms.has(cfg.roomCode)) return;
+      ownSosPending = true;
+      roomData.pings[ownSos.id] = ownSos;
+      uploadSos(ownSos);
+    }
+
+    function silenceSos() {
+      activeSos().forEach(p => silencedSos.add(p.id));
+      stopAlarm();
+      renderUI();
+    }
+
+    function renderSos() {
+      const banner = document.getElementById('sosBanner');
+      const list = activeSos();
+      const others = list.filter(p => p.authorId !== selfState.id);
+      others.forEach(p => { if (!alarmedSos.has(p.id)) { alarmedSos.add(p.id); startAlarm(); } });
+      if (!others.some(p => !silencedSos.has(p.id))) stopAlarm();
+      if (!list.length) { banner.style.display = 'none'; return; }
+
+      const ping = others.find(p => !silencedSos.has(p.id)) || others[0] || list[0];
+      const own = ping.authorId === selfState.id;
+      const live = roomData.players[ping.authorId];
+      const pos = hasFix(live) ? live : ping;
+      let range = '';
+      if (!own && hasFix(pos) && hasFix(selfState)) {
+        const d = Math.round(distMeters(selfState.lat, selfState.lng, pos.lat, pos.lng));
+        const brg = Math.round(calcBearingDeg(selfState.lat, selfState.lng, pos.lat, pos.lng));
+        range = ` • ${d}m ${cardinalFromDeg(brg)} ${brg}°`;
+      }
+      const mini = !own && silencedSos.has(ping.id);
+      banner.style.display = 'block';
+      banner.classList.toggle('mini', mini);
+      banner.onclick = mini ? () => trackSos(ping) : null;
+      document.getElementById('sosTitle').textContent = !own ? tr('🆘 REAL EMERGENCY — NOT A GAME')
+        : ownSosPending ? tr('🆘 SOS NOT SENT YET — NO NETWORK. CALL 112') : tr('🆘 YOUR SOS IS LIVE');
+      document.getElementById('sosWho').textContent = `${mini ? '🆘 SOS ' : ''}${ping.authorCallsign}${range} • ${tr('%s min ago', Math.max(0, Math.floor((Date.now() - ping.createdAtMs) / 60000)))}`;
+      document.getElementById('sosCoords').textContent = hasFix(pos) ? `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}` : tr('NO GPS FIX — FIND THEM BY VOICE/RADIO');
+      document.getElementById('sosCancel').style.display = own ? '' : 'none';
+      document.getElementById('sosSilence').style.display = own ? 'none' : '';
+      const track = document.getElementById('sosTrack');
+      track.style.display = !own && hasFix(pos) ? '' : 'none';
+      track.onclick = () => trackSos(ping);
+    }
+
+    function trackSos(ping) {
+      const id = hasFix(roomData.players[ping.authorId]) ? ping.authorId : ping.id;
+      toggleCombatLock(false);
+      if (bloodhoundTargetId !== id) setBloodhound(id);
+      silenceSos();
+    }
+
+    // ================= SAVED FIELDS =================
+    function loadFields() {
+      try { return JSON.parse(localStorage.getItem('lt_fields')) || []; } catch { return []; }
+    }
+
+    function renderFields() {
+      const body = document.getElementById('fieldListBody');
+      body.innerHTML = '';
+      loadFields().forEach(f => {
+        const row = document.createElement('div');
+        row.className = 'sp-row';
+        const load = document.createElement('button');
+        load.className = 'chip';
+        load.style.flex = '1';
+        load.textContent = tr('LOAD %s', `${f.name} (${f.zones.length}Z ${f.routes.length}R)`);
+        load.onclick = () => applyField(f);
+        const del = document.createElement('button');
+        del.className = 'chip';
+        del.textContent = '🗑';
+        del.onclick = () => {
+          if (del.textContent !== tr('SURE?')) { del.textContent = tr('SURE?'); return; }
+          localStorage.setItem('lt_fields', JSON.stringify(loadFields().filter(x => x.name !== f.name)));
+          renderFields();
+        };
+        row.append(load, del);
+        body.appendChild(row);
+      });
+    }
+
+    function saveField() {
+      const name = document.getElementById('inFieldName').value.trim().toUpperCase();
+      if (!name) { showToast(tr('TYPE A FIELD NAME FIRST')); return; }
+      const zones = Object.values(roomData.zones || {}), routes = Object.values(roomData.routes || {});
+      if (!zones.length && !routes.length && !gridCenter) { showToast(tr('NOTHING TO SAVE')); return; }
+      const field = { name, zones, routes, gridCenter };
+      localStorage.setItem('lt_fields', JSON.stringify([field, ...loadFields().filter(x => x.name !== name)]));
+      showToast(tr('FIELD %s SAVED', name));
+      renderFields();
+    }
+
+    // Adds or refreshes the saved markings; never deletes anybody else's.
+    function applyField(f) {
+      f.zones.forEach(z => { roomData.zones[z.id] = z; fbPut(`zones/${z.id}`, z); });
+      f.routes.forEach(r => { roomData.routes[r.id] = r; fbPut(`routes/${r.id}`, r); });
+      if (f.gridCenter) {
+        gridCenter = f.gridCenter;
+        document.getElementById('btnGrid').style.borderColor = '#C8844A';
+      }
+      closeModal();
+      showToast(tr('FIELD %s LOADED INTO ROOM', f.name));
+      renderUI();
+    }
+
+    // Hide splash after 1.3s
+    setTimeout(() => document.getElementById('splash').classList.add('hide'), 1300);
+
+    // ================= LEAFLET MAP =================
+    const map = L.map('map', { zoomControl: false }).setView([38.736946, -9.142685], 17);
+    const tileLayers = [
+      { name: 'SATELLITE', layer: L.tileLayer('/tiles/sat/{z}/{x}/{y}', { maxZoom: 19 }) },
+      { name: 'TERRAIN', layer: L.tileLayer('/tiles/topo/{z}/{x}/{y}', { maxZoom: 17 }) },
+      { name: 'STREETS', layer: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }) },
+      // Dark map for night games: the street map with its colours inverted (free, no key)
+      { name: 'DARK', layer: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'tiles-dark' }) }
+    ];
+    let layerIdx = 0;
+    tileLayers[0].layer.addTo(map);
+    const overlayGroup = L.layerGroup().addTo(map);
+    Skin.init(tr);
+    FieldMap.init({
+      map, tr,
+      toast: msg => showToast(msg),
+      myPosition: () => (selfState.lat || selfState.lng) ? { lat: selfState.lat, lng: selfState.lng } : null
+    });
+
+    // Time left on each enemy mark, written under it and refreshed every second.
+    let pingCountdowns = [];
+    function clockText(ms) {
+      const s = Math.max(0, Math.ceil(ms / 1000));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }
+    function addCountdown(p, now) {
+      const marker = L.marker([p.lat, p.lng], { interactive: false, keyboard: false, icon: L.divIcon({
+        className: '', iconSize: [44, 16], iconAnchor: [22, -9],
+        html: `<div style="color:#fff;font:700 12px/16px monospace;text-align:center;text-shadow:0 0 3px #000,0 0 3px #000;">${clockText(p.expiresAtMs - now)}</div>`
+      }) }).addTo(overlayGroup);
+      pingCountdowns.push({ marker, expiresAtMs: p.expiresAtMs });
+    }
+    function tickCountdowns() {
+      const now = Date.now();
+      pingCountdowns.forEach(({ marker, expiresAtMs }) => {
+        const text = marker.getElement()?.firstChild;
+        if (text) text.textContent = clockText(expiresAtMs - now);
+      });
+    }
+
+    function cycleLayer() {
+      map.removeLayer(tileLayers[layerIdx].layer);
+      layerIdx = (layerIdx + 1) % tileLayers.length;
+      tileLayers[layerIdx].layer.addTo(map);
+      document.getElementById('btnLayer').textContent = tr(tileLayers[layerIdx].name);
+    }
+
+    function centerOnSelf() {
+      if (selfState.lat !== 0 || selfState.lng !== 0) {
+        map.setView([selfState.lat, selfState.lng], 18);
+        askCompass(); // Second chance for a player who closed the compass pop-up.
+      } else {
+        gpsDismissed = false;
+        gpsProblem = gpsProblem || 'waiting';
+        updateGpsWarning();
+      }
+    }
+
+    // ================= HOLD & DRAG ENEMY ARROW ON MAP =================
+    const aimPreviewLayer = L.layerGroup().addTo(map);
+    const mapEl = document.getElementById('map');
+    let enemyAimMode = false;
+    let aimState = null;
+
+    function toggleEnemyAimMode() {
+      enemyAimMode = !enemyAimMode;
+      const btn = document.getElementById('btnPwaEnemy');
+      if (btn) {
+        btn.textContent = tr(enemyAimMode ? '▲ DRAG MAP →' : '▲ ENEMY');
+        btn.style.background = enemyAimMode ? '#dc2626' : '';
+        btn.style.color = enemyAimMode ? '#000' : '';
+      }
+      showToast(tr(enemyAimMode ? 'HOLD & DRAG ON MAP TO AIM ENEMY ARROW →' : 'AIM MODE CANCELLED'));
+    }
+
+    function calcBearingDeg(lat1, lng1, lat2, lng2) {
+      const cosLat = Math.max(0.01, Math.cos(lat1 * Math.PI / 180));
+      const dx = (lng2 - lng1) * cosLat;
+      const dy = (lat2 - lat1);
+      return ((Math.atan2(dx, dy) * 180 / Math.PI) + 360) % 360;
+    }
+
+    function cardinalFromDeg(deg) {
+      const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+      return dirs[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+    }
+
+    function buildSightConeLatLngs(lat, lng, facingDeg, rangeM = 35, fovDeg = 60) {
+      const pts = [[lat, lng]];
+      const cosLat = Math.max(0.01, Math.cos(lat * Math.PI / 180));
+      const steps = 8;
+      for (let i = 0; i <= steps; i++) {
+        const deg = facingDeg - fovDeg / 2 + (fovDeg * i / steps);
+        const rad = deg * Math.PI / 180;
+        const dLat = (rangeM * Math.cos(rad)) / 111320;
+        const dLng = (rangeM * Math.sin(rad)) / (111320 * cosLat);
+        pts.push([lat + dLat, lng + dLng]);
+      }
+      pts.push([lat, lng]);
+      return pts;
+    }
+
+    function drawEnemyArrow(group, lat, lng, facingDeg, rangeM = 18, isPreview = false) {
+      L.polygon(buildSightConeLatLngs(lat, lng, facingDeg, rangeM, 48), {
+        color: isPreview ? '#f87171' : '#ef4444',
+        weight: isPreview ? 2 : 1.8,
+        dashArray: isPreview ? '5,5' : null,
+        fillColor: '#dc2626',
+        fillOpacity: isPreview ? 0.36 : 0.28
+      }).addTo(group);
+    }
+
+    function eventToMapPoint(ev) {
+      const rect = mapEl.getBoundingClientRect();
+      return L.point(ev.clientX - rect.left, ev.clientY - rect.top);
+    }
+
+    // ================= ATAK TOOLS: BLOODHOUND, RULER, SHARED ROUTES =================
+    function setBloodhound(id) {
+      bloodhoundTargetId = (bloodhoundTargetId === id) ? null : id;
+      showToast(tr(bloodhoundTargetId ? '🎯 BLOODHOUND LOCKED' : 'BLOODHOUND CLEARED'));
+      renderUI();
+    }
+
+    function toggleRulerMode(force) {
+      rulerMode = (typeof force === 'boolean') ? force : !rulerMode;
+      if (rulerMode) {
+        drawRouteMode = false;
+        if (enemyAimMode) toggleEnemyAimMode();
+        rulerPoints = [];
+        showToast(tr('📏 RULER: TAP 2 POINTS ON MAP'));
+      } else {
+        rulerPoints = [];
+      }
+      document.getElementById('btnRuler').style.borderColor = rulerMode ? '#f59e0b' : '';
+      document.getElementById('btnDraw').style.borderColor = drawRouteMode ? '#38bdf8' : '';
+      renderUI();
+    }
+
+    function clearRuler() {
+      if (rulerPoints.length > 0) {
+        rulerPoints = [];
+      } else {
+        toggleRulerMode(false);
+      }
+      renderUI();
+    }
+
+    let gridCenter = null;
+    let showTrails = true;
+    const trailsMap = {};
+
+    function toggleGrid() {
+      if (gridCenter) {
+        gridCenter = null;
+        document.getElementById('btnGrid').style.borderColor = '';
+        showToast(tr('📐 TACTICAL GRID OFF'));
+      } else {
+        const c = (selfState.lat || selfState.lng) ? { lat: selfState.lat, lng: selfState.lng } : map.getCenter();
+        gridCenter = { lat: c.lat, lng: c.lng };
+        document.getElementById('btnGrid').style.borderColor = '#C8844A';
+        showToast(tr('📐 TACTICAL GRID A1–D4 ON'));
+      }
+      renderUI();
+    }
+
+    function toggleTrails() {
+      showTrails = !showTrails;
+      const b = document.getElementById('btnTrail');
+      b.style.borderColor = showTrails ? '#84cc16' : '';
+      b.style.color = showTrails ? '#84cc16' : '';
+      showToast(tr(showTrails ? '🍞 BREADCRUMBS ON' : '🍞 BREADCRUMBS OFF'));
+      renderUI();
+    }
+
+    function clearAllRoutes() {
+      roomData.routes = {};
+      fbPut('routes', null);
+      showToast(tr('🗑 ALL ROUTES CLEARED'));
+      renderUI();
+    }
+
+    function toggleDrawMode(force) {
+      drawRouteMode = (typeof force === 'boolean') ? force : !drawRouteMode;
+      if (drawRouteMode) {
+        rulerMode = false;
+        if (enemyAimMode) toggleEnemyAimMode();
+        draftRoutePoints = [];
+        showToast(tr('✏️ DRAW: TAP ROUTE WAYPOINTS ON MAP'));
+      } else {
+        draftRoutePoints = [];
+      }
+      document.getElementById('btnDraw').style.borderColor = drawRouteMode ? '#38bdf8' : '';
+      document.getElementById('btnRuler').style.borderColor = rulerMode ? '#f59e0b' : '';
+      renderUI();
+    }
+
+    function undoDraftPoint() {
+      draftRoutePoints.pop();
+      renderUI();
+    }
+
+    function sendDraftRoute() {
+      if (draftRoutePoints.length < 2) {
+        showToast(tr('TAP AT LEAST 2 POINTS ON MAP'));
+        return;
+      }
+      const id = 'rt_' + Date.now().toString(36);
+      const route = {
+        id,
+        authorCallsign: selfState.callsign,
+        colorHex: 0xFF38BDF8,
+        points: [...draftRoutePoints],
+        createdAtMs: Date.now()
+      };
+      roomData.routes[id] = route;
+      fbPut(`routes/${id}`, route);
+      draftRoutePoints = [];
+      toggleDrawMode(false);
+      showToast(tr('✏️ FLANK ROUTE SHARED WITH SQUAD'));
+      renderUI();
+    }
+
+    map.on('click', (e) => {
+      if (FieldMap.picking()) {
+        FieldMap.tap(e.latlng);
+      } else if (rulerMode) {
+        rulerPoints = rulerPoints.length >= 2
+          ? [{ lat: e.latlng.lat, lng: e.latlng.lng }]
+          : [...rulerPoints, { lat: e.latlng.lat, lng: e.latlng.lng }];
+        renderUI();
+      } else if (drawRouteMode) {
+        draftRoutePoints.push({ lat: e.latlng.lat, lng: e.latlng.lng });
+        renderUI();
+      }
+    });
+
+    mapEl.addEventListener('pointerdown', (ev) => {
+      if (rulerMode || drawRouteMode || FieldMap.picking()) return;
+      if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+      const pt = eventToMapPoint(ev);
+      const originLL = map.containerPointToLatLng(pt);
+      const immediate = enemyAimMode;
+      aimState = {
+        startPt: pt,
+        originLL,
+        active: immediate,
+        dragged: false,
+        bearing: null,
+        timer: null
+      };
+      if (immediate) {
+        map.dragging.disable();
+        aimPreviewLayer.clearLayers();
+        L.circleMarker(originLL, { radius: 10, color: '#fff', weight: 2.5, fillColor: '#dc2626', fillOpacity: 0.95 }).addTo(aimPreviewLayer);
+      } else {
+        aimState.timer = setTimeout(() => {
+          if (!aimState) return;
+          aimState.active = true;
+          map.dragging.disable();
+          if (navigator.vibrate) navigator.vibrate(25);
+          aimPreviewLayer.clearLayers();
+          L.circleMarker(aimState.originLL, { radius: 10, color: '#fff', weight: 2.5, fillColor: '#dc2626', fillOpacity: 0.95 }).addTo(aimPreviewLayer);
+          showToast(tr('DRAG FOR ENEMY ARROW — RELEASE WITHOUT DRAG FOR MENU'));
+        }, 380);
+      }
+    });
+
+    window.addEventListener('pointermove', (ev) => {
+      if (!aimState) return;
+      const pt = eventToMapPoint(ev);
+      const distPx = Math.hypot(pt.x - aimState.startPt.x, pt.y - aimState.startPt.y);
+      if (!aimState.active) {
+        if (distPx > 10 && aimState.timer) {
+          clearTimeout(aimState.timer);
+          aimState.timer = null;
+          aimState = null;
+        }
+        return;
+      }
+      ev.preventDefault();
+      aimPreviewLayer.clearLayers();
+      L.circleMarker(aimState.originLL, { radius: 9, color: '#fff', weight: 2.5, fillColor: '#dc2626', fillOpacity: 0.95 }).addTo(aimPreviewLayer);
+
+      if (distPx >= 16) {
+        const curLL = map.containerPointToLatLng(pt);
+        const deg = calcBearingDeg(aimState.originLL.lat, aimState.originLL.lng, curLL.lat, curLL.lng);
+        const dragM = Math.max(14, Math.min(28, distMeters(aimState.originLL.lat, aimState.originLL.lng, curLL.lat, curLL.lng)));
+        aimState.dragged = true;
+        aimState.bearing = Math.round(deg);
+        drawEnemyArrow(aimPreviewLayer, aimState.originLL.lat, aimState.originLL.lng, deg, dragM, true);
+        L.tooltip({ permanent: true, direction: 'top', offset: [0, -12] })
+          .setLatLng(aimState.originLL)
+          .setContent(`${tr('▲ ENEMY')} → ${Math.round(deg)}° (${cardinalFromDeg(deg)})`)
+          .addTo(aimPreviewLayer);
+      }
+    }, { passive: false });
+
+    window.addEventListener('pointerup', () => {
+      if (!aimState) return;
+      if (aimState.timer) clearTimeout(aimState.timer);
+      const st = aimState;
+      aimState = null;
+      aimPreviewLayer.clearLayers();
+      map.dragging.enable();
+      if (!st.active) return;
+
+      if (st.dragged) {
+        if (enemyAimMode) toggleEnemyAimMode();
+        sendPing('ENEMY', st.originLL.lat, st.originLL.lng, st.bearing);
+      } else if (enemyAimMode) {
+        toggleEnemyAimMode();
+        sendPing('ENEMY', st.originLL.lat, st.originLL.lng, null);
+      } else {
+        openMapModal(st.originLL.lat, st.originLL.lng);
+      }
+    });
+
+    window.addEventListener('pointercancel', () => {
+      if (!aimState) return;
+      if (aimState.timer) clearTimeout(aimState.timer);
+      aimState = null;
+      aimPreviewLayer.clearLayers();
+      map.dragging.enable();
+    });
+
+    // Right-click on desktop opens normal map modal
+    map.on('contextmenu', (e) => {
+      e.originalEvent.preventDefault();
+      if (FieldMap.picking()) return;
+      openMapModal(e.latlng.lat, e.latlng.lng);
+    });
+
+    // ================= REAL GPS (iPhone / Android Browser) =================
+    // Also called from the pop-up button: asking again from a tap brings the permission question back.
+    let gpsPollTimer = null;
+    function startGpsWatch() {
+      if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = null;
+      clearInterval(gpsPollTimer);
+      gpsPollTimer = null;
+      const opts = { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 };
+      if (powerSaver) {
+        // Power saver (like the Android app): one fix every 8 s instead of following all the time.
+        const ask = () => navigator.geolocation.getCurrentPosition(onGpsFix, onGpsError, { ...opts, maximumAge: 5000 });
+        ask();
+        gpsPollTimer = setInterval(ask, 8000);
+      } else {
+        gpsWatchId = navigator.geolocation.watchPosition(onGpsFix, onGpsError, opts);
+      }
+    }
+
+    function onGpsFix(pos) {
+          selfState.lat = pos.coords.latitude;
+          selfState.lng = pos.coords.longitude;
+          selfState.accuracyMeters = pos.coords.accuracy || 5;
+          // The GPS course only stands in while the phone gives no compass.
+          if (!compassSeen) {
+            headingKnownAt = 0;
+            if (pos.coords.heading !== null && !Number.isNaN(pos.coords.heading) && (pos.coords.speed ?? 0) > 0.5) {
+              selfState.headingDeg = pos.coords.heading;
+              headingKnownAt = Date.now();
+            }
+          }
+          selfState.lastUpdatedMs = Date.now();
+          gpsProblem = null;
+          updateGpsWarning();
+          if (!autoCentered) {
+            autoCentered = true;
+            map.setView([selfState.lat, selfState.lng], 18);
+            maybeShowIosTip();
+          }
+          pushSelf();
+          renderUI();
+    }
+
+    function onGpsError(err) {
+          // Code 1 is "permission denied"; the others mean no signal yet.
+          gpsProblem = err.code === 1 ? 'denied' : 'waiting';
+          gpsSearching = false;
+          updateGpsWarning();
+    }
+
+    function runGpsAction() {
+      if (popupForCompass) return askCompass();
+      // A blocked permission is only picked up again by a fresh page.
+      if (gpsProblem === 'denied') return location.reload();
+      gpsSearching = true;
+      updateGpsWarning();
+      startGpsWatch();
+    }
+
+    if (navigator.geolocation && !window.LT_LEAVING) {
+      startGpsWatch();
+      // A permission question left unanswered never calls either function above.
+      setTimeout(() => {
+        gpsProblem = gpsProblem || 'waiting';
+        updateGpsWarning();
+      }, 3000);
+    } else if (!window.LT_LEAVING) {
+      setTimeout(() => {
+        gpsProblem = 'denied';
+        updateGpsWarning();
+      }, 0);
+    }
+
+    // ================= PHONE COMPASS (where the player looks, also standing still) =================
+    // Like the Android app: lying flat, "forward" is the top of the screen; held upright it is the back camera.
+    function compassHeading(alpha, beta, gamma, screenDeg) {
+      const rad = Math.PI / 180;
+      const cA = Math.cos(alpha * rad), sA = Math.sin(alpha * rad);
+      const cB = Math.cos(beta * rad), sB = Math.sin(beta * rad);
+      const cG = Math.cos(gamma * rad), sG = Math.sin(gamma * rad);
+      const cS = Math.cos(screenDeg * rad), sS = Math.sin(screenDeg * rad);
+      const upright = Math.abs(cB * cG) < 0.57;
+      const east = upright ? -(cA * sG + sA * sB * cG) : (cA * cG - sA * sB * sG) * sS - sA * cB * cS;
+      const north = upright ? -(sA * sG - cA * sB * cG) : (sA * cG + cA * sB * sG) * sS + cA * cB * cS;
+      return (Math.atan2(east, north) / rad + 360) % 360;
+    }
+
+    function applyHeading(deg) {
+      const now = Date.now();
+      compassSeen = true;
+      selfState.headingDeg = Math.round(deg);
+      headingKnownAt = now;
+      // Redraw and send only on a real turn: the sensor reports many times a second.
+      if (now - drawnAt > 400 && Math.abs(angleDiff(deg, drawnHeading)) >= 6 && hasFix(selfState)) {
+        drawnAt = now;
+        drawnHeading = deg;
+        if (roomData.players[selfState.id]) roomData.players[selfState.id].headingDeg = selfState.headingDeg;
+        renderUI();
+      }
+      if (now - sentAt > 600 && Math.abs(angleDiff(deg, sentHeading)) >= 5) {
+        sentAt = now;
+        sentHeading = deg;
+        pushSelf();
+      }
+    }
+
+    function onCompass(e) {
+      if (e.alpha === null || e.beta === null || e.gamma === null) return;
+      const screenDeg = screen.orientation?.angle ?? window.orientation ?? 0;
+      let alpha = e.alpha;
+      if (typeof e.webkitCompassHeading === 'number') {
+        // iPhone counts alpha from a random zero; lying flat, its compass lines that zero up with north.
+        if (e.webkitCompassHeading < 0) return;
+        const flat = Math.cos(e.beta * Math.PI / 180) * Math.cos(e.gamma * Math.PI / 180) > 0.7;
+        if (flat) iosAlphaOffset = 360 - e.webkitCompassHeading - alpha;
+        if (iosAlphaOffset === null) return applyHeading((e.webkitCompassHeading + screenDeg + 360) % 360);
+        alpha += iosAlphaOffset;
+      } else if (!e.absolute) {
+        return;
+      }
+      applyHeading(compassHeading(alpha, e.beta, e.gamma, screenDeg));
+    }
+
+    function startCompass() {
+      window.addEventListener('deviceorientationabsolute', onCompass);
+      window.addEventListener('deviceorientation', onCompass);
+    }
+
+    // iPhone (and newer Chrome) only allow the question from a tap, so a pop-up button asks.
+    function askCompass() {
+      if (!compassAsk) return;
+      DeviceOrientationEvent.requestPermission().then(state => {
+        compassAsk = false;
+        if (state === 'granted') {
+          localStorage.setItem('lt_compass', 'granted');
+          startCompass();
+        } else {
+          localStorage.removeItem('lt_compass');
+          showToast(tr('COMPASS BLOCKED — CLOSE THE BROWSER AND OPEN THE LINK AGAIN'));
+        }
+        updateGpsWarning();
+      }).catch(() => { });
+    }
+
+    if (window.DeviceOrientationEvent && !window.LT_LEAVING) {
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        compassAsk = true;
+        // Allowed once before: no pop-up again. iPhone only keeps the compass while the page is
+        // open and only lets a tap ask, so the first tap on the screen turns it back on by itself.
+        if (localStorage.getItem('lt_compass') === 'granted') {
+          compassDismissed = true;
+          const again = () => {
+            ['touchend', 'click'].forEach(t => window.removeEventListener(t, again, true));
+            askCompass();
+          };
+          ['touchend', 'click'].forEach(t => window.addEventListener(t, again, true));
+        }
+      } else {
+        startCompass();
+      }
+    }
+
+    // Keep the access code, login and settings even when the phone tidies up website data.
+    if (navigator.storage && navigator.storage.persist && !window.LT_LEAVING) navigator.storage.persist().catch(() => { });
+
+    // iPhone gives location (and the microphone) to a web page "this time only". Once, after the
+    // first position, say which setting makes it ask no more.
+    const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    function maybeShowIosTip() {
+      if (!isIos || localStorage.getItem('lt_iostip')) return;
+      localStorage.setItem('lt_iostip', '1');
+      const tip = document.getElementById('permTip');
+      tip.querySelector('span').textContent = tr('📍 So the iPhone stops asking: Settings → Apps → Safari → Location: Allow, and Microphone: Allow. Open the app from its Home Screen icon.');
+      tip.querySelector('button').onclick = () => { tip.style.display = 'none'; };
+      tip.style.display = 'flex';
+    }
+
+    // ================= FIREBASE REALTIME DATABASE REST =================
+    async function fbPut(path, obj, room = cfg.roomCode) {
+      try {
+        const res = await fbFetch(`${cfg.fbUrl}/rooms/${room}/${path}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(obj)
+        });
+        document.getElementById('netSub').textContent = res.ok ? '● ONLINE FIREBASE' : tr('⚠ WEAK SIGNAL');
+        return res.ok;
+      } catch {
+        document.getElementById('netSub').textContent = tr('⚠ NO NETWORK');
+        return false;
+      }
+    }
+
+    async function pushSelf() {
+      selfState.lastUpdatedMs = Date.now();
+      roomData.players[selfState.id] = { ...selfState };
+      await fbPut(`players/${selfState.id}`, selfState);
+    }
+
+    async function pollRoom() {
+      try {
+        const res = await fbFetch(`${cfg.fbUrl}/rooms/${cfg.roomCode}.json`);
+        if (!res.ok) return;
+        const data = await res.json();
+        document.getElementById('netSub').textContent = '● ONLINE FIREBASE';
+        if (data) {
+          roomData = {
+            players: data.players || {},
+            pings: data.pings || {},
+            kills: data.kills || {},
+            deaths: data.deaths || {},
+            zones: data.zones || {},
+            routes: data.routes || {},
+            meta: data.meta || {},
+            orders: data.orders || {},
+            voice: data.voice || {}
+          };
+          // The local copy wins: a poll that is a moment behind must not undo HIT or a kill.
+          roomData.players[selfState.id] = { ...selfState };
+          // A poll that was already on its way must not bring a cancelled SOS back.
+          cancelledSos.forEach(id => delete roomData.pings[id]);
+          // After a reload the server still has our SOS: take ownership of it again.
+          if (!ownSos) {
+            const mine = activeSos().find(p => p.authorId === selfState.id);
+            if (mine) { ownSos = mine; ownSosPending = false; sosRooms.add(cfg.roomCode); }
+          }
+          if (ownSos && ownSos.expiresAtMs > Date.now()) roomData.pings[ownSos.id] = ownSos;
+
+          // Check ALERT pings & Radio
+          const now = Date.now();
+          Object.values(roomData.pings).forEach(p => {
+            if (p.type === 'ALERT' && p.expiresAtMs > now && !seenAlerts.has(p.id)) {
+              seenAlerts.add(p.id);
+              if (navigator.vibrate) navigator.vibrate([150, 80, 150, 80, 250]);
+              showToast(tr('⚡ SQUAD ATTENTION — %s!', p.authorCallsign));
+            }
+          });
+          if (roomData.meta.radioAtMs > lastRadioAt && roomData.meta.radioText) {
+            lastRadioAt = roomData.meta.radioAtMs;
+            if (now - lastRadioAt < 20000) {
+              showToast(`📻 ${roomData.meta.radioAuthor}: ${tr(roomData.meta.radioText)}`);
+            }
+          }
+          cueVoice(now);
+          renderUI();
+        }
+      } catch {
+        document.getElementById('netSub').textContent = tr('⚠ RECONNECTING...');
+      }
+    }
+    setInterval(pollRoom, 2500);
+    // Presence heartbeat: without it a teammate who stands still looks lost.
+    setInterval(pushSelf, 15000);
+    setInterval(updateTimerBadge, 1000);
+    pushSelf();
+    pollRoom();
+    document.querySelectorAll('#btnSos, #btnSosLock').forEach(b => bindHold(b, sendSos));
+    bindHold(document.getElementById('sosCancel'), cancelSos);
+
+    // ================= TACTICAL ACTIONS =================
+    function recordKill() {
+      selfState.kills += 1;
+      const id = 'k_' + Date.now().toString(36);
+      const ev = { id, killerId: selfState.id, killerCallsign: selfState.callsign, lat: selfState.lat, lng: selfState.lng, timestampMs: Date.now() };
+      roomData.kills[id] = ev;
+      pushSelf();
+      fbPut(`kills/${id}`, ev);
+      showToast(tr('+1 KILL logged'));
+      renderUI();
+    }
+
+    // Keep screen awake on iPhone Safari / PWA (Wake Lock API)
+    if ('wakeLock' in navigator) {
+      const reqWake = () => navigator.wakeLock.request('screen').catch(() => {});
+      reqWake();
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reqWake(); });
+    }
+
+    let nvgOn = false;
+    function toggleNvg() {
+      nvgOn = !nvgOn;
+      document.getElementById('nvgOverlay').style.display = nvgOn ? 'block' : 'none';
+      document.getElementById('btnNvg').style.borderColor = nvgOn ? '#dc2626' : '';
+      showToast(tr(nvgOn ? '🌙 NVG NIGHT MODE ON' : '🌙 NVG NIGHT MODE OFF'));
+    }
+
+    let combatLockOn = false;
+    let unlockTimer = null;
+    function toggleCombatLock(on) {
+      combatLockOn = on;
+      document.getElementById('combatLockOverlay').style.display = on ? 'flex' : 'none';
+      renderUI();
+    }
+    function startUnlockHold(e) {
+      if (e) e.preventDefault();
+      unlockTimer = setTimeout(() => { unlockTimer = null; toggleCombatLock(false); }, 650);
+    }
+    function cancelUnlockHold() {
+      if (unlockTimer) { clearTimeout(unlockTimer); unlockTimer = null; showToast(tr('HOLD TO UNLOCK MAP')); }
+    }
+
+    let respawnEndsAtMs = 0;
+
+    function setStatus(st) {
+      const wasHit = selfState.status === 'HIT';
+      selfState.status = st;
+      if (st === 'HIT' && !wasHit) {
+        selfState.deaths += 1;
+        respawnEndsAtMs = Date.now() + 300000;
+        const id = 'd_' + Date.now().toString(36);
+        const ev = { id, victimId: selfState.id, victimCallsign: selfState.callsign, lat: selfState.lat, lng: selfState.lng, timestampMs: Date.now() };
+        roomData.deaths[id] = ev;
+        fbPut(`deaths/${id}`, ev);
+      } else if (st !== 'HIT') {
+        respawnEndsAtMs = 0;
+      }
+      if (st === 'MEDIC') sendPing('MEDIC');
+      pushSelf();
+      showToast(tr('STATUS: %s', tr(st)));
+      renderUI();
+    }
+
+    let pendingEnemyLatLng = null;
+    function openEnemyFacingPicker(lat = null, lng = null) {
+      pendingEnemyLatLng = (lat !== null && lng !== null) ? { lat, lng } : null;
+      document.getElementById('enemyFacingModal').classList.add('open');
+    }
+    function closeEnemyFacingModal() {
+      document.getElementById('enemyFacingModal').classList.remove('open');
+      pendingEnemyLatLng = null;
+    }
+    function confirmEnemyFacing(deg) {
+      const target = pendingEnemyLatLng;
+      closeEnemyFacingModal();
+      sendPing('ENEMY', target ? target.lat : null, target ? target.lng : null, deg);
+    }
+
+    function sendContact() {
+      // A phone held still may stop reporting; the last compass heading is still right.
+      if (compassSeen || Date.now() - headingKnownAt < 5000) {
+        sendPing('ENEMY', null, null, Math.round(selfState.headingDeg), true);
+      } else {
+        sendPing('ENEMY');
+        showToast(tr('NO COMPASS HEADING — SENT WITHOUT DIRECTION'));
+      }
+    }
+
+    function sendPing(type, lat = null, lng = null, facingDeg = null, fromReporter = false) {
+      const now = Date.now();
+      const ttl = type === 'OBJECTIVE' ? 300 : type === 'ALERT' ? 60 : type === 'ENEMY' ? 180 : 120;
+      const id = 'p_' + now.toString(36);
+      const ping = {
+        id, type,
+        authorCallsign: selfState.callsign,
+        team: selfState.team,
+        lat: lat ?? selfState.lat,
+        lng: lng ?? selfState.lng,
+        facingDeg: type === 'ENEMY' ? facingDeg : null,
+        authorId: selfState.id,
+        fromReporter,
+        createdAtMs: now,
+        expiresAtMs: now + ttl * 1000
+      };
+      roomData.pings[id] = ping;
+      fbPut(`pings/${id}`, ping);
+      const dirTxt = (type === 'ENEMY' && facingDeg !== null && facingDeg !== undefined) ? ` → ${Math.round(facingDeg)}°` : '';
+      showToast(type === 'ALERT' ? tr('⚡ SQUAD ALERT SENT!') : tr('PING %s SENT', `${tr(type)}${dirTxt}`));
+      if (type === 'ENEMY' && facingDeg !== null) {
+        const inLine = friendliesInLineOfFire(ping.lat, ping.lng, facingDeg);
+        if (inLine.length) {
+          const el = document.getElementById('ffWarning');
+          el.textContent = tr('⚠ FRIENDLY IN LINE OF FIRE: %s', inLine.slice(0, 3).map(x => `${x.p.callsign} (${Math.round(x.d)}m)`).join(', '));
+          el.style.display = 'block';
+          if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
+          clearTimeout(el._t);
+          el._t = setTimeout(() => el.style.display = 'none', 6000);
+        }
+      }
+      renderUI();
+    }
+
+    let alertTimer = null;
+    function startAlertHold(e) {
+      if (e) e.preventDefault();
+      alertTimer = setTimeout(() => {
+        alertTimer = null;
+        sendPing('ALERT');
+      }, 650);
+    }
+    function cancelAlertHold() {
+      if (alertTimer) {
+        clearTimeout(alertTimer);
+        alertTimer = null;
+        showToast(tr('HOLD THE ALERT BUTTON'));
+      }
+    }
+
+    function startTimer(mins) {
+      const endsAt = mins > 0 ? Date.now() + mins * 60000 : 0;
+      roomData.meta = { ...roomData.meta, matchEndsAtMs: endsAt };
+      fbPut('meta', roomData.meta);
+      showToast(mins > 0 ? tr('MATCH %sm STARTED', mins) : tr('TIMER STOPPED'));
+      updateTimerBadge();
+    }
+
+    function sendRadio(txt) {
+      roomData.meta = { ...roomData.meta, radioText: txt, radioAuthor: selfState.callsign, radioAtMs: Date.now() };
+      fbPut('meta', roomData.meta);
+      showToast(`📻 ${txt}`);
+    }
+
+    // ================= MODES (same as the Android app) =================
+    // BOTH: map, score + team alive, KILL/HIT, pings, talk, compass, combat lock, long press, SOS.
+    // BASE: HIT turns into REVIVE (no ALIVE/MEDIC, no respawn countdown).
+    // ADVANCED adds ALIVE/MEDIC, orders, squad alert, map tools, NVG, follow a teammate, respawn, timers.
+    function applyMode() {
+      document.body.classList.toggle('adv', advanced);
+      if (!advanced) {
+        rulerMode = false; rulerPoints = [];
+        drawRouteMode = false; draftRoutePoints = [];
+        gridCenter = null;
+        showTrails = false;
+        ['btnRuler', 'btnDraw', 'btnGrid', 'btnTrail'].forEach(id => {
+          const b = document.getElementById(id);
+          b.style.borderColor = ''; b.style.color = '';
+        });
+        if (nvgOn) toggleNvg();
+        // Following stays only for an SOS (and the medic badge sets it again when tapped).
+        const sos = activeSos().some(p => p.id === bloodhoundTargetId || p.authorId === bloodhoundTargetId);
+        if (bloodhoundTargetId && !sos) bloodhoundTargetId = null;
+      }
+      renderSettings();
+    }
+
+    function setMode(adv) {
+      advanced = adv;
+      localStorage.setItem('lt_mode', adv ? 'adv' : 'base');
+      applyMode();
+      showToast(tr(adv ? 'ADVANCED MODE' : 'BASE MODE'));
+      renderUI();
+    }
+
+    // In BASE the HIT button brings you back once you are hit.
+    function hitPressed() {
+      setStatus(!advanced && selfState.status === 'HIT' ? 'ALIVE' : 'HIT');
+    }
+
+    // ================= TOP-BAR MENUS: CONNECT / MAP / GAME =================
+    function toggleMenu(name) {
+      openMenuName = openMenuName === name ? null : name;
+      renderMenus();
+    }
+
+    function closeMenus() {
+      openMenuName = null;
+      renderMenus();
+    }
+
+    function renderMenus() {
+      [['connect', 'CONNECT'], ['map', 'MAP'], ['game', 'GAME']].forEach(([k, label]) => {
+        document.getElementById('m-' + k).textContent = tr(label) + (openMenuName === k ? ' ▴' : ' ▾');
+        document.getElementById('menu-' + k).classList.toggle('open', openMenuName === k);
+      });
+    }
+
+    // ================= ⚙ BATTERY & SAFETY =================
+    function renderSettings() {
+      document.querySelectorAll('[data-mode]').forEach(b => {
+        const on = (b.dataset.mode === 'adv') === advanced;
+        b.textContent = (on ? '✓ ' : '') + tr(b.dataset.mode === 'adv' ? 'ADVANCED' : 'BASE');
+        b.style.borderColor = on ? 'var(--green)' : '';
+        b.style.color = on ? 'var(--green)' : '';
+      });
+      document.getElementById('modeDesc').textContent = tr(advanced
+        ? 'Everything: also orders, squad alert, medic, map tools, NVG, follow, respawn, timers.'
+        : 'Game essentials: map, score, KILL/HIT, pings, talk, combat lock and SOS.');
+      document.getElementById('btnSaver').textContent = tr('POWER SAVER: %s', tr(powerSaver ? 'ON' : 'OFF'));
+      document.getElementById('btnFall').textContent = tr('FALL ALERT: %s', tr(fallAlert ? 'ON' : 'OFF'));
+      document.getElementById('btnStill').textContent = tr('STILL ALERT: %s', stillMinutes > 0 ? `${stillMinutes} MIN` : tr('OFF'));
+      [['btnSaver', powerSaver], ['btnFall', fallAlert], ['btnStill', stillMinutes > 0]].forEach(([id, on]) => {
+        document.getElementById(id).style.borderColor = on ? 'var(--green)' : '';
+      });
+    }
+
+    function toggleSaver() {
+      powerSaver = !powerSaver;
+      localStorage.setItem('lt_saver', powerSaver ? '1' : '0');
+      if (navigator.geolocation) startGpsWatch();
+      showToast(tr(powerSaver ? 'POWER SAVER ON: GPS every 8 s' : 'POWER SAVER OFF'));
+      renderSettings();
+    }
+
+    // iPhone only gives the motion sensor after a tap, so the switches ask for it.
+    function askMotion() {
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        DeviceMotionEvent.requestPermission().catch(() => { });
+      }
+    }
+
+    function toggleFall() {
+      fallAlert = !fallAlert;
+      localStorage.setItem('lt_fall', fallAlert ? '1' : '0');
+      if (fallAlert) askMotion();
+      lastMotionAt = Date.now();
+      renderSettings();
+    }
+
+    function cycleStill() {
+      stillMinutes = { 0: 5, 5: 10, 10: 20 }[stillMinutes] || 0;
+      localStorage.setItem('lt_still', String(stillMinutes));
+      if (stillMinutes > 0) askMotion();
+      lastMotionAt = Date.now();
+      renderSettings();
+    }
+
+    // ================= MAN DOWN: "ARE YOU OK?" → SOS after 30 s =================
+    let fallStart = 0, fallEnd = 0, lastFallAt = 0, manDownTimer = null;
+    window.addEventListener('devicemotion', (e) => {
+      const a = e.accelerationIncludingGravity;
+      if (!a || a.x === null) return;
+      const g = Math.hypot(a.x, a.y, a.z);
+      const now = Date.now();
+      if (Math.abs(g - 9.81) > 1.2) lastMotionAt = now;
+      if (!fallAlert) return;
+      // A fall: a moment of free fall, then a hard hit (the same rule as the phone and watch).
+      if (g < 3) {
+        if (!fallStart) fallStart = now;
+        fallEnd = now;
+      } else if (g > 28 && fallStart && fallEnd - fallStart >= 150 && now - fallEnd <= 800 && now - lastFallAt > 60000) {
+        lastFallAt = now;
+        fallStart = 0;
+        promptManDown();
+      } else if (now - fallEnd > 800) {
+        fallStart = 0;
+      }
+    });
+
+    function inSafeZoneNow() {
+      return !!(selfState.lat || selfState.lng) && Object.values(roomData.zones || {}).some(z =>
+        z.type === 'SAFE_ZONE' && distMeters(selfState.lat, selfState.lng, z.lat, z.lng) <= Math.max(z.radiusMeters || 25, 20));
+    }
+
+    setInterval(() => {
+      if (stillMinutes <= 0 || manDownAt) return;
+      if (selfState.status === 'HIT' || inSafeZoneNow()) { lastMotionAt = Date.now(); return; }
+      if (Date.now() - lastMotionAt > stillMinutes * 60000) promptManDown();
+    }, 10000);
+
+    function promptManDown() {
+      if (manDownAt) return;
+      const started = manDownAt = Date.now();
+      document.getElementById('manDown').classList.add('show');
+      let lastBuzz = 0;
+      const tick = () => {
+        if (manDownAt !== started) return;
+        const left = Math.max(0, Math.ceil((started + 30000 - Date.now()) / 1000));
+        document.getElementById('mdLeft').textContent = tr('SOS TO THE TEAM IN %ss', left);
+        if (Date.now() - lastBuzz >= 3000) {
+          lastBuzz = Date.now();
+          if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
+          beep();
+        }
+        if (left <= 0) {
+          confirmOk();
+          sendSos();
+        }
+      };
+      tick();
+      clearInterval(manDownTimer);
+      manDownTimer = setInterval(tick, 250);
+    }
+
+    function confirmOk() {
+      manDownAt = 0;
+      lastMotionAt = Date.now();
+      clearInterval(manDownTimer);
+      document.getElementById('manDown').classList.remove('show');
+    }
+
+    // ================= ORDERS (same data as the Android app and the watch) =================
+    const ORDER_RHYTHM = {
+      ADVANCE: [420, 160, 420], HOLD: [1000], ATTACK: [90, 70, 90, 70, 90, 70, 90],
+      DEFEND: [420, 140, 130, 140, 420], REGROUP: [130, 130, 130, 130, 520], RETREAT: [420, 160, 420, 160, 420]
+    };
+
+    function openOrders() { document.getElementById('ordersModal').classList.add('open'); }
+    function closeOrders() { document.getElementById('ordersModal').classList.remove('open'); }
+
+    // Old orders and voice messages are tidied away by whoever sends the next one.
+    function tidyOld(col, ageMs, alsoRemove) {
+      const now = Date.now();
+      Object.values(roomData[col] || {}).filter(x => x && x.id && now - (x.createdAtMs || 0) > ageMs).forEach(x => {
+        delete roomData[col][x.id];
+        fbPut(`${col}/${x.id}`, null);
+        if (alsoRemove) alsoRemove(x.id);
+      });
+    }
+
+    function sendOrder(type) {
+      closeOrders();
+      closeModal();
+      const now = Date.now();
+      const order = {
+        id: 'o_' + now.toString(36) + Math.random().toString(36).slice(2, 6), type,
+        authorId: selfState.id, authorCallsign: selfState.callsign, team: selfState.team,
+        createdAtMs: now, expiresAtMs: now + 120000
+      };
+      roomData.orders[order.id] = order;
+      fbPut(`orders/${order.id}`, order);
+      tidyOld('orders', 600000);
+      if (navigator.vibrate) navigator.vibrate(ORDER_RHYTHM[type]);
+      showToast(tr('ORDER SENT: %s', tr(type)));
+      renderUI();
+    }
+
+    function ackOrder(id) {
+      dismissedOrders.add(id);
+      localAcks[id] = selfState.callsign;
+      fbPut(`orders/${id}/acks/${selfState.id}`, selfState.callsign);
+      renderUI();
+    }
+
+    function renderOrders(now) {
+      const live = Object.values(roomData.orders || {})
+        .filter(o => o && o.type && !(o.expiresAtMs > 0 && o.expiresAtMs <= now))
+        .sort((a, b) => b.createdAtMs - a.createdAtMs);
+      const acked = o => (o.acks && o.acks[selfState.id]) || localAcks[o.id];
+      const pending = live.find(o => o.team === selfState.team && o.authorId !== selfState.id && !dismissedOrders.has(o.id) && !acked(o));
+      const mine = live.find(o => o.authorId === selfState.id);
+      const pb = document.getElementById('orderBanner');
+      if (pending) {
+        if (!cuedOrders.has(pending.id)) {
+          cuedOrders.add(pending.id);
+          if (navigator.vibrate) navigator.vibrate(ORDER_RHYTHM[pending.type] || [300]);
+        }
+        pb.querySelector('span').textContent = `📣 ${pending.authorCallsign}: ${tr(pending.type)}`;
+        pb.querySelector('button').onclick = () => ackOrder(pending.id);
+        pb.style.display = 'flex';
+      } else {
+        pb.style.display = 'none';
+      }
+      const mb = document.getElementById('myOrderBanner');
+      if (mine) {
+        const mates = Object.values(roomData.players).filter(p => p.id !== selfState.id && p.team === mine.team).length;
+        mb.textContent = tr('📣 YOUR ORDER: %s • OK %s/%s', tr(mine.type), Object.keys(mine.acks || {}).length, mates);
+        mb.style.display = 'block';
+      } else {
+        mb.style.display = 'none';
+      }
+    }
+
+    // ================= VOICE: hold to talk (internet), squad only =================
+    // The sound goes to rooms/{room}~v/{id} and a small entry to rooms/{room}/voice/{id},
+    // exactly like the Android app, so phones, watches and browsers hear each other.
+    let rec = null, recStream = null, recChunks = [], recStart = 0, recTimer = null, recWanted = false;
+
+    function setTalkLabel(on) {
+      const b = document.getElementById('btnTalk');
+      b.textContent = tr(on ? '● REC — RELEASE TO SEND' : '🎙 HOLD TO TALK');
+      b.classList.toggle('rec', on);
+    }
+
+    async function startTalk() {
+      unlockAudio();
+      if (rec || recWanted) return;
+      recWanted = true;
+      if (!navigator.mediaDevices || !window.MediaRecorder) { recWanted = false; return showToast(tr('Microphone not available')); }
+      try {
+        recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch {
+        recWanted = false;
+        return showToast(tr('No microphone permission'));
+      }
+      // Let go before the microphone was ready: nothing to send.
+      if (!recWanted) { recStream.getTracks().forEach(t => t.stop()); recStream = null; return; }
+      const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(m => MediaRecorder.isTypeSupported(m));
+      try {
+        rec = new MediaRecorder(recStream, mime ? { mimeType: mime, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 });
+      } catch {
+        recWanted = false;
+        recStream.getTracks().forEach(t => t.stop());
+        recStream = null;
+        return showToast(tr('Microphone not available'));
+      }
+      recChunks = [];
+      recStart = Date.now();
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
+      rec.onstop = finishTalk;
+      rec.start();
+      setTalkLabel(true);
+      recTimer = setTimeout(stopTalk, 10000);
+    }
+
+    function stopTalk() {
+      recWanted = false;
+      clearTimeout(recTimer);
+      if (rec && rec.state !== 'inactive') rec.stop();
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result).split(',')[1] || '');
+        r.onerror = reject;
+        r.readAsDataURL(blob);
+      });
+    }
+
+    async function finishTalk() {
+      const durationMs = Math.min(10000, Date.now() - recStart);
+      const type = (rec && rec.mimeType) || 'audio/mp4';
+      rec = null;
+      setTalkLabel(false);
+      if (recStream) recStream.getTracks().forEach(t => t.stop());
+      recStream = null;
+      if (durationMs < 700 || !recChunks.length) return showToast(tr('Too short: hold while you talk'));
+      const b64 = await blobToBase64(new Blob(recChunks, { type }));
+      const now = Date.now();
+      const room = cfg.roomCode;
+      const note = {
+        id: 'v_' + now.toString(36) + Math.random().toString(36).slice(2, 6),
+        authorId: selfState.id, authorCallsign: selfState.callsign, team: selfState.team,
+        createdAtMs: now, durationMs
+      };
+      voiceHeard.add(note.id);
+      const cleanMime = type.split(';')[0] || 'audio/mp4';
+      const sentMesh = sendVoiceOverMesh(note, b64, cleanMime);
+      if (await fbPut(note.id, { a: b64, m: cleanMime }, room + '~v')) {
+        showToast(tr('🎙 Voice sent (%ss)', Math.round(durationMs / 1000)));
+        roomData.voice[note.id] = note;
+        await fbPut(`voice/${note.id}`, note, room);
+        tidyOld('voice', 600000, id => fbPut(id, null, room + '~v'));
+      } else if (sentMesh) {
+        showToast(tr('🎙 Voice sent offline (%ss)', Math.round(durationMs / 1000)));
+      } else {
+        showToast(tr('NOT SENT: NO NETWORK'));
+      }
+    }
+
+    const talkBtn = document.getElementById('btnTalk');
+    talkBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); startTalk(); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => talkBtn.addEventListener(t, stopTalk));
+    talkBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    // Incoming messages from my squad, one after another.
+    let voiceQueue = Promise.resolve();
+    function cueVoice(now) {
+      Object.values(roomData.voice || {}).forEach(v => {
+        if (!v || !v.id || v.authorId === selfState.id || v.team !== selfState.team) return;
+        if (now - (v.createdAtMs || 0) > 120000 || voiceHeard.has(v.id)) return;
+        voiceHeard.add(v.id);
+        showToast(`🎙 ${v.authorCallsign}`);
+        voiceQueue = voiceQueue.then(() => playVoice(v.id)).catch(() => { });
+      });
+    }
+
+    async function playVoice(id) {
+      const res = await fbFetch(`${cfg.fbUrl}/rooms/${cfg.roomCode}~v/${id}.json`);
+      if (!res.ok) return;
+      const d = await res.json();
+      if (!d || !d.a) return;
+      const bytes = Uint8Array.from(atob(d.a), c => c.charCodeAt(0));
+      try {
+        unlockAudio();
+        if (!audioCtx) throw new Error('no audio');
+        const buf = await audioCtx.decodeAudioData(bytes.buffer.slice(0));
+        await new Promise(done => {
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          src.connect(audioCtx.destination);
+          src.onended = done;
+          src.start();
+        });
+      } catch {
+        // Some browsers cannot decode the other phone's format: let the audio element try.
+        const url = URL.createObjectURL(new Blob([bytes], { type: d.m || 'audio/mp4' }));
+        await new Promise(done => {
+          const el = new Audio(url);
+          el.onended = el.onerror = () => { URL.revokeObjectURL(url); done(); };
+          el.play().catch(done);
+        });
+      }
+    }
+
+    // ================= MATCH SUMMARY: kills and deaths on the map =================
+    function openSummary() {
+      summaryOpen = true;
+      closeModal();
+      renderUI();
+    }
+
+    function closeSummary() {
+      summaryOpen = false;
+      renderUI();
+    }
+
+    // Every redraw: score + team alive, HIT/REVIVE, orders, summary and menus.
+    function renderExtras() {
+      const players = Object.values(roomData.players);
+      const alive = players.filter(p => p.status !== 'HIT').length;
+      document.getElementById('aliveVal').textContent = `  👥 ${alive}/${players.length}`;
+      const revive = !advanced && selfState.status === 'HIT';
+      const hb = document.getElementById('btnHit');
+      hb.textContent = tr(revive ? '● REVIVE' : '✕ HIT');
+      hb.classList.toggle('revive', revive);
+      renderOrders(Date.now());
+      const sb = document.getElementById('summaryBanner');
+      if (summaryOpen) {
+        sb.querySelector('span').textContent = tr('📊 MATCH SUMMARY • K:%s D:%s • kills and deaths on the map', selfState.kills, selfState.deaths);
+        sb.style.display = 'flex';
+      } else {
+        sb.style.display = 'none';
+      }
+      renderMenus();
+    }
+
+    applyMode();
+    setTalkLabel(false);
+    renderExtras();
+
+    // ================= LONG-PRESS MAP MODAL =================
+    function distMeters(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLng = (lng2 - lng1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function openMapModal(lat, lng) {
+      pendingLatLng = { lat, lng };
+      const delArea = document.getElementById('mapDeleteArea');
+      delArea.innerHTML = '';
+
+      Object.values(roomData.routes || {}).forEach(r => {
+        if (r.points && r.points.some(pt => distMeters(lat, lng, pt.lat, pt.lng) <= 45)) {
+          delArea.innerHTML += `<button class="mil-btn hit active" onclick="deleteItem('routes','${esc(r.id)}')">${tr('🗑 DELETE ROUTE (%s)', esc(r.authorCallsign))}</button>`;
+        }
+      });
+      Object.values(roomData.zones).forEach(z => {
+        if (distMeters(lat, lng, z.lat, z.lng) <= Math.max(z.radiusMeters || 25, 35)) {
+          delArea.innerHTML += `<button class="mil-btn hit active" onclick="deleteItem('zones','${esc(z.id)}')">${tr('🗑 DELETE ZONE: %s', esc(z.label))}</button>`;
+        }
+      });
+      Object.values(roomData.pings).forEach(p => {
+        if (p.type !== 'SOS' && distMeters(lat, lng, p.lat, p.lng) <= 35) {
+          delArea.innerHTML += `<button class="mil-btn hit active" onclick="deleteItem('pings','${esc(p.id)}')">${tr('🗑 DELETE PING: %s', tr(esc(p.type)))}</button>`;
+        }
+      });
+      document.getElementById('mapModal').classList.add('open');
+    }
+
+    function closeMapModal() { document.getElementById('mapModal').classList.remove('open'); }
+
+    function dropAtPending(kind, type) {
+      if (!pendingLatLng) return;
+      if (kind === 'ping') {
+        sendPing(type, pendingLatLng.lat, pendingLatLng.lng, null);
+      } else {
+        const radii = { SAFE_ZONE: 25, RESPAWN_ALPHA: 15, RESPAWN_BRAVO: 15, OBJECTIVE_ZONE: 20 };
+        const labels = { SAFE_ZONE: 'SAFE', RESPAWN_ALPHA: 'R-ALFA', RESPAWN_BRAVO: 'R-BRAVO', OBJECTIVE_ZONE: 'Z-OBJ' };
+        const id = 'z_' + Date.now().toString(36);
+        const z = { id, type, label: labels[type], lat: pendingLatLng.lat, lng: pendingLatLng.lng, radiusMeters: radii[type] };
+        roomData.zones[id] = z;
+        fbPut(`zones/${id}`, z);
+        showToast(tr('ZONE %s MARKED', labels[type]));
+      }
+      closeMapModal();
+      renderUI();
+    }
+
+    function deleteItem(col, id) {
+      delete roomData[col][id];
+      fbPut(`${col}/${id}`, null);
+      closeMapModal();
+      showToast(tr('MARKING DELETED'));
+      renderUI();
+    }
+
+    function clearAllMarkings() {
+      ['zones', 'kills', 'deaths', 'routes'].forEach(col => {
+        roomData[col] = {};
+        fbPut(col, null);
+      });
+      // A real emergency is never wiped with the game markings.
+      Object.values(roomData.pings).forEach(p => {
+        if (p.type === 'SOS') return;
+        delete roomData.pings[p.id];
+        fbPut(`pings/${p.id}`, null);
+      });
+      closeMapModal();
+      showToast(tr('ALL MARKINGS CLEARED'));
+      renderUI();
+    }
+
+    // ================= CONFIG MODAL =================
+    function openModal(tab) {
+          document.getElementById('inCallsign').value = cfg.callsign;
+          document.getElementById('inRoom').value = cfg.roomCode;
+          document.getElementById('inFbUrl').value = cfg.fbUrl;
+          pickTeam(cfg.team);
+          switchTab(tab);
+          renderFields();
+          document.getElementById('cfgModal').classList.add('open');
+        }
+    function closeModal() { document.getElementById('cfgModal').classList.remove('open'); }
+    function switchTab(t) {
+          ['op', 'squad', 'stats', 'iphone'].forEach(x => {
+            document.getElementById('tab-' + x).style.display = (x === t) ? (x === 'op' ? 'grid' : x === 'iphone' ? 'flex' : 'block') : 'none';
+          });
+        }
+    function pickTeam(t) {
+          cfg.team = t;
+          ['ALPHA', 'BRAVO', 'CHARLIE'].forEach(x => {
+            document.getElementById('tm' + x).style.borderColor = x === t ? '#C8844A' : '#4A5C3B';
+          });
+        }
+    function saveConfig() {
+          cfg.callsign = document.getElementById('inCallsign').value.trim().toUpperCase() || 'GHOST';
+          cfg.roomCode = cleanTeam(document.getElementById('inRoom').value.trim()) || 'ALFA-42';
+          cfg.fbUrl = document.getElementById('inFbUrl').value.trim().replace(/\/+$/, '') || DEFAULT_FB;
+          localStorage.setItem('lt_callsign', cfg.callsign);
+          localStorage.setItem('lt_room', cfg.roomCode);
+          localStorage.setItem('lt_team', cfg.team);
+          localStorage.setItem('lt_fb', cfg.fbUrl);
+          selfState.callsign = cfg.callsign;
+          selfState.team = cfg.team;
+          carrySosIntoRoom();
+          pushSelf();
+          pollRoom();
+          closeModal();
+          showToast(tr('ROOM %s ACTIVE', cfg.roomCode));
+          renderUI();
+        }
+
+    function togglePanel(hide) {
+          document.getElementById('sidePanel').classList.toggle('hidden', hide);
+          document.getElementById('btnShowHud').style.display = hide ? 'inline-block' : 'none';
+        }
+
+    function showToast(msg) {
+          const el = document.getElementById('toast');
+          el.textContent = msg;
+          el.classList.add('show');
+          clearTimeout(el._t);
+          el._t = setTimeout(() => el.classList.remove('show'), 2200);
+        }
+
+    function updateTimerBadge() {
+          tickCountdowns();
+          const el = document.getElementById('timerBadge');
+          const ends = roomData.meta?.matchEndsAtMs || 0;
+          const rem = Math.max(0, Math.floor((ends - Date.now()) / 1000));
+          if (rem > 0) {
+            el.textContent = `⏱ ${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
+            el.classList.add('show');
+          } else {
+            el.classList.remove('show');
+          }
+          // #3 KIA Respawn countdown
+          const rb = document.getElementById('respawnBadge');
+          const lr = document.getElementById('lockRespawn');
+          if (selfState.status === 'HIT') {
+            const rRem = Math.max(0, Math.floor((respawnEndsAtMs - Date.now()) / 1000));
+            const txt = rRem > 0 ? tr('💀 KIA • RESPAWN %s [REVIVE]', `${String(Math.floor(rRem / 60)).padStart(2, '0')}:${String(rRem % 60).padStart(2, '0')}`) : tr('💀 RESPAWN READY [REVIVE]');
+            rb.textContent = txt;
+            rb.classList.add('show');
+            if (lr) lr.textContent = txt;
+          } else {
+            rb.classList.remove('show');
+            if (lr) lr.textContent = '';
+          }
+        }
+
+    function gpsHelpText() {
+      const ua = navigator.userAgent;
+      if (/FBAN|FBAV|Instagram|Line\/|; wv\)/.test(ua)) return tr('Open the link in Safari or Chrome, not inside another app.');
+      if (gpsProblem !== 'denied') return tr('Allow location when the browser asks. Turn on the phone location and go outdoors.');
+      if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) {
+        return tr('iPhone: Settings → Privacy & Security → Location Services → on, then Safari Websites → While Using. Also Settings → Apps → Safari → Location → Allow.');
+      }
+      if (/Android/.test(ua)) return tr('Android: tap the icon left of the address → Permissions → Location → Allow. Turn on the phone location.');
+      return tr('Allow location for this site in the browser settings.');
+    }
+
+    function updateGpsWarning() {
+      const missing = !!gpsProblem && !hasFix(selfState);
+      document.getElementById('btnGps').classList.toggle('no-fix', missing);
+      document.getElementById('m-connect').classList.toggle('no-fix', missing);
+      // One pop-up, two questions: first the position, then the compass.
+      const wantCompass = compassAsk && !compassDismissed && hasFix(selfState);
+      popupForCompass = wantCompass;
+      const show = !combatLockOn && ((missing && !gpsDismissed) || wantCompass);
+      document.getElementById('gpsPopup').style.display = show ? 'flex' : 'none';
+      if (!show) return;
+      document.getElementById('gpsDismiss').textContent = tr(wantCompass ? 'CONTINUE WITHOUT COMPASS' : 'CONTINUE WITHOUT GPS');
+      if (wantCompass) {
+        document.getElementById('gpsTitle').textContent = tr('🧭 TURN ON YOUR COMPASS');
+        document.getElementById('gpsHelp').textContent = tr('So your team sees where you are looking. Tap the button, then allow motion and orientation.');
+        document.getElementById('gpsAction').textContent = tr('🧭 ACTIVATE COMPASS');
+        return;
+      }
+      const denied = gpsProblem === 'denied';
+      document.getElementById('gpsTitle').textContent = tr(denied
+        ? '⚠ LOCATION BLOCKED — YOUR TEAM CANNOT SEE YOU'
+        : '⚠ NO GPS YET — YOUR TEAM CANNOT SEE YOU');
+      document.getElementById('gpsHelp').textContent = gpsHelpText();
+      document.getElementById('gpsAction').textContent = tr(denied ? 'I ALLOWED IT — TRY AGAIN'
+        : gpsSearching ? 'SEARCHING…' : '📍 ACTIVATE LOCATION');
+    }
+
+    function dismissGpsWarning() {
+      if (popupForCompass) compassDismissed = true;
+      else gpsDismissed = true;
+      updateGpsWarning();
+    }
+
+    function renderUI() {
+          updateGpsWarning();
+          renderExtras();
+          const players = Object.values(roomData.players);
+          document.getElementById('roomTitle').textContent = `${cfg.callsign}  •  [ ${cfg.roomCode} ]  •  ${cfg.team}`;
+          document.getElementById('btnSquad').textContent = tr('SQUAD [%s]', players.length);
+          document.getElementById('kVal').textContent = `K:${String(selfState.kills).padStart(2, '0')}`;
+          document.getElementById('dVal').textContent = `D:${String(selfState.deaths).padStart(2, '0')}`;
+
+          const stCol = selfState.status === 'HIT' ? '#DC2626' : selfState.status === 'MEDIC' ? '#D97706' : '#84CC16';
+          document.getElementById('scoreBox').style.borderColor = stCol;
+          document.getElementById('btnHit').classList.toggle('active', selfState.status === 'HIT');
+          document.getElementById('btnAlive').className = 'seg-btn' + (selfState.status === 'ALIVE' ? ' active-alive' : '');
+          document.getElementById('btnMedic').className = 'seg-btn' + (selfState.status === 'MEDIC' ? ' active-medic' : '');
+
+          // Update Combat Lock header & HIT button
+          const lh = document.getElementById('lockHeader');
+          if (lh) lh.textContent = tr('🔒 COMBAT LOCK // %s • K:%s D:%s', cfg.callsign, selfState.kills, selfState.deaths);
+          const lhb = document.getElementById('lockHitBtn');
+          if (lhb) {
+            const isHit = selfState.status === 'HIT';
+            lhb.textContent = tr(isHit ? '● REVIVE' : '✕ HIT / KIA');
+            lhb.style.background = isHit ? '#dc2626' : '#1f2a18';
+            lhb.style.color = isHit ? '#000' : '#e2d5b5';
+          }
+
+          // #4 Safe Zone safety check
+          const inSafe = (selfState.lat || selfState.lng) && Object.values(roomData.zones || {}).some(z =>
+            z.type === 'SAFE_ZONE' && distMeters(selfState.lat, selfState.lng, z.lat, z.lng) <= Math.max(z.radiusMeters || 25, 20)
+          );
+          document.getElementById('safeZoneBanner').style.display = (inSafe && !combatLockOn) ? 'block' : 'none';
+
+          // #3 Nearest Medic quick-track badge
+          const medP = players.find(p => p.id !== selfState.id && p.status === 'MEDIC' && (p.lat || p.lng));
+          const mb = document.getElementById('medicBadge');
+          if (medP) {
+            const md = (selfState.lat || selfState.lng) ? ` (${Math.round(distMeters(selfState.lat, selfState.lng, medP.lat, medP.lng))}m)` : '';
+            mb.textContent = tr('✚ MEDIC: %s • 🎯 TRACK', `${medP.callsign}${md}`);
+            mb.onclick = () => setBloodhound(medP.id);
+            mb.classList.add('show');
+          } else {
+            mb.classList.remove('show');
+          }
+
+          // Map Overlays
+          overlayGroup.clearLayers();
+          pingCountdowns = [];
+          const now = Date.now();
+          const zColors = { SAFE_ZONE: '#22c55e', RESPAWN_ALPHA: '#38bdf8', RESPAWN_BRAVO: '#f59e0b', OBJECTIVE_ZONE: '#dc2626' };
+
+          // #3 ATAK Tactical Grid (GRG 4x4 Sectors A1..D4)
+          if (gridCenter) {
+            const cellM = 100, half = 200;
+            const cosLat = Math.max(0.01, Math.cos(gridCenter.lat * Math.PI / 180));
+            const ptAt = (e, n) => [gridCenter.lat + n / 111320, gridCenter.lng + e / (111320 * cosLat)];
+            for (let i = 0; i <= 4; i++) {
+              const off = -half + i * cellM;
+              L.polyline([ptAt(off, -half), ptAt(off, half)], { color: '#C8844A', weight: (i === 0 || i === 4) ? 2.2 : 1.3, opacity: 0.65 }).addTo(overlayGroup);
+              L.polyline([ptAt(-half, off), ptAt(half, off)], { color: '#C8844A', weight: (i === 0 || i === 4) ? 2.2 : 1.3, opacity: 0.65 }).addTo(overlayGroup);
+            }
+            const rows = ['A', 'B', 'C', 'D'];
+            for (let r = 0; r < 4; r++) {
+              for (let c = 0; c < 4; c++) {
+                const lbl = rows[r] + (c + 1);
+                L.marker(ptAt(-half + (c + 0.5) * cellM, half - (r + 0.5) * cellM), {
+                  interactive: false,
+                  icon: L.divIcon({ className: '', html: `<div style="background:rgba(10,13,9,0.55);color:#E2D5B5;font-weight:900;font-size:11px;padding:1px 5px;border-radius:3px;font-family:monospace;text-align:center;">${lbl}</div>`, iconSize: [30, 18], iconAnchor: [15, 9] })
+                }).addTo(overlayGroup);
+              }
+            }
+          }
+
+          // #4 ATAK Breadcrumbs Movement Trails
+          players.forEach(p => {
+            if (!p.lat && !p.lng) return;
+            const arr = trailsMap[p.id] || [];
+            const last = arr[arr.length - 1];
+            if (!last || distMeters(last.lat, last.lng, p.lat, p.lng) >= 4) {
+              arr.push({ lat: p.lat, lng: p.lng });
+              if (arr.length > 45) arr.shift();
+              trailsMap[p.id] = arr;
+            }
+          });
+          if (showTrails) {
+            Object.entries(trailsMap).forEach(([pid, pts]) => {
+              if (pts.length >= 2) {
+                const col = pid === selfState.id ? '#38bdf8' : '#84cc16';
+                L.polyline(pts.map(x => [x.lat, x.lng]), { color: col, weight: 2.5, opacity: 0.65, dashArray: '6,6' }).addTo(overlayGroup);
+              }
+            });
+          }
+
+          Object.values(roomData.zones).forEach(z => {
+            if (!z.lat && !z.lng) return;
+            const c = zColors[z.type] || '#22c55e';
+            L.circle([z.lat, z.lng], { radius: z.radiusMeters || 20, color: c, fillColor: c, fillOpacity: 0.2, weight: 2.5 })
+              .bindTooltip(esc(z.label)).addTo(overlayGroup);
+          });
+
+          // Kills and deaths only in the match summary (📊 in STATS), never during the game.
+          if (summaryOpen) {
+            Object.values(roomData.kills).forEach(k => {
+              if (!k.lat && !k.lng) return;
+              L.circleMarker([k.lat, k.lng], { radius: 5, color: '#fff', weight: 1.5, fillColor: '#84cc16', fillOpacity: 0.9 })
+                .bindTooltip(`🎯 KILL — ${esc(k.killerCallsign)}`).addTo(overlayGroup);
+            });
+
+            Object.values(roomData.deaths).forEach(d => {
+              if (!d.lat && !d.lng) return;
+              L.circleMarker([d.lat, d.lng], { radius: 5, color: '#fff', weight: 1.5, fillColor: '#dc2626', fillOpacity: 0.9 })
+                .bindTooltip(tr('💀 DEATH — %s', esc(d.victimCallsign))).addTo(overlayGroup);
+            });
+          }
+
+          // #3 ATAK Shared Tactical Routes
+          Object.values(roomData.routes || {}).forEach(r => {
+            if (!r.points || r.points.length < 2) return;
+            const latlngs = r.points.map(pt => [pt.lat, pt.lng]);
+            L.polyline(latlngs, { color: '#38bdf8', weight: 4, opacity: 0.9 })
+              .bindTooltip(tr('ROUTE (%s)', esc(r.authorCallsign))).addTo(overlayGroup);
+            const prev = r.points[r.points.length - 2];
+            const tip = r.points[r.points.length - 1];
+            const brg = calcBearingDeg(prev.lat, prev.lng, tip.lat, tip.lng);
+            const cosLat = Math.max(0.01, Math.cos(tip.lat * Math.PI / 180));
+            const lRad = (brg + 150) * Math.PI / 180, rRad = (brg - 150) * Math.PI / 180;
+            const lPt = [tip.lat + (9 * Math.cos(lRad)) / 111320, tip.lng + (9 * Math.sin(lRad)) / (111320 * cosLat)];
+            const rPt = [tip.lat + (9 * Math.cos(rRad)) / 111320, tip.lng + (9 * Math.sin(rRad)) / (111320 * cosLat)];
+            L.polyline([lPt, [tip.lat, tip.lng], rPt], { color: '#38bdf8', weight: 4 }).addTo(overlayGroup);
+          });
+
+          // Draft route preview
+          if (draftRoutePoints.length > 0) {
+            if (draftRoutePoints.length >= 2) {
+              L.polyline(draftRoutePoints.map(pt => [pt.lat, pt.lng]), { color: '#38bdf8', weight: 4, dashArray: '8,6' }).addTo(overlayGroup);
+            }
+            draftRoutePoints.forEach(pt => L.circleMarker([pt.lat, pt.lng], { radius: 5, color: '#fff', fillColor: '#38bdf8', fillOpacity: 1 }).addTo(overlayGroup));
+          }
+
+          // #2 ATAK Ruler overlay & badge
+          const rBadge = document.getElementById('rulerBadge');
+          if (rulerMode) {
+            if (rulerPoints.length === 2) {
+              const [a, b] = rulerPoints;
+              const d = Math.round(distMeters(a.lat, a.lng, b.lat, b.lng));
+              const brg = Math.round(calcBearingDeg(a.lat, a.lng, b.lat, b.lng));
+              L.polyline([[a.lat, a.lng], [b.lat, b.lng]], { color: '#fbbf24', weight: 4, dashArray: '8,6' }).addTo(overlayGroup);
+              rBadge.textContent = tr('📏 %s [CLR]', `${d}m • ${brg}° ${cardinalFromDeg(brg)}`);
+            } else {
+              rBadge.textContent = tr('📏 TAP %s PT(S) ON MAP', 2 - rulerPoints.length);
+            }
+            rulerPoints.forEach(pt => L.circleMarker([pt.lat, pt.lng], { radius: 5, color: '#fff', fillColor: '#fbbf24', fillOpacity: 1 }).addTo(overlayGroup));
+            rBadge.classList.add('show');
+          } else {
+            rBadge.classList.remove('show');
+          }
+
+          // Draw badge
+          const dBadge = document.getElementById('drawBadge');
+          if (drawRouteMode) {
+            document.getElementById('drawCount').textContent = `✏️ ${tr('DRAW [%s]', draftRoutePoints.length)}`;
+            dBadge.classList.add('show');
+          } else {
+            dBadge.classList.remove('show');
+          }
+
+          // #1 ATAK Bloodhound live tracking line & badge
+          const bBadge = document.getElementById('bloodhoundBadge');
+          let bhActive = false;
+          if (bloodhoundTargetId && (selfState.lat || selfState.lng)) {
+            const tp = roomData.players[bloodhoundTargetId];
+            const tping = roomData.pings[bloodhoundTargetId];
+            const tLat = tp?.lat ?? tping?.lat ?? 0;
+            const tLng = tp?.lng ?? tping?.lng ?? 0;
+            const tLbl = tp?.callsign ?? tping?.type;
+            if (tLbl && (tLat || tLng)) {
+              bhActive = true;
+              const d = Math.round(distMeters(selfState.lat, selfState.lng, tLat, tLng));
+              const brg = Math.round(calcBearingDeg(selfState.lat, selfState.lng, tLat, tLng));
+              L.polyline([[selfState.lat, selfState.lng], [tLat, tLng]], { color: '#38bdf8', weight: 3.5, dashArray: '10,6' }).addTo(overlayGroup);
+              bBadge.textContent = `🎯 ${tLbl} • ${d}m ${cardinalFromDeg(brg)} ${brg}° ✕`;
+              bBadge.classList.add('show');
+            }
+          }
+          if (!bhActive) bBadge.classList.remove('show');
+
+          // #1 Auto-triangulation
+          triangulate(now).forEach(f => {
+            L.marker([f.lat, f.lng], {
+              icon: L.divIcon({ className: '', html: '<div style="color:#fb923c;font-size:30px;line-height:30px;text-align:center;text-shadow:0 0 4px #000;">⊕</div>', iconSize: [30, 30], iconAnchor: [15, 15] })
+            }).bindTooltip(tr('PROBABLE ENEMY (%s)', esc(f.who))).addTo(overlayGroup);
+          });
+
+          Object.values(roomData.pings).forEach(p => {
+            if (p.expiresAtMs && p.expiresAtMs < now) return;
+            if (!p.lat && !p.lng) return;
+            if (p.type === 'ENEMY' && p.facingDeg !== null && p.facingDeg !== undefined) {
+              drawEnemyArrow(overlayGroup, p.lat, p.lng, p.facingDeg, 18, false);
+            }
+            if (p.type === 'SOS') {
+              L.circle([p.lat, p.lng], { radius: 15, color: '#fff', weight: 4, fillColor: '#ff0000', fillOpacity: 0.45, interactive: false }).addTo(overlayGroup);
+            }
+            const c = p.type === 'SOS' ? '#ff0000' : p.type === 'ENEMY' ? '#dc2626' : p.type === 'OBJECTIVE' ? '#06b6d4' : p.type === 'ALERT' ? '#ea580c' : '#facc15';
+            const dirLbl = (p.type === 'ENEMY' && p.facingDeg != null) ? ` → ${Math.round(p.facingDeg)}°` : '';
+            L.circleMarker([p.lat, p.lng], { radius: 7, color: '#fff', weight: 2, fillColor: c, fillOpacity: 0.95 })
+              // Following a mark is ADVANCED; an SOS can be followed in both modes.
+              .on('click', () => { if (advanced || p.type === 'SOS') setBloodhound(p.id); })
+              .bindTooltip(`${tr(esc(p.type))}${dirLbl} (${esc(p.authorCallsign)})`).addTo(overlayGroup);
+            if (p.type === 'ENEMY' && p.expiresAtMs) addCountdown(p, now);
+          });
+
+          // #4 Teammates with Tactical FOV Cone + Battery %
+          players.forEach(p => {
+            if (!p.lat && !p.lng) return;
+            const isSelf = p.id === selfState.id;
+            const c = isSelf ? '#38bdf8' : p.status === 'HIT' ? '#dc2626' : p.status === 'MEDIC' ? '#f59e0b' : '#84cc16';
+            const hdg = p.headingDeg || 0;
+            if (isSelf || p.status !== 'HIT') {
+              L.polygon(buildSightConeLatLngs(p.lat, p.lng, hdg, 12, 52), {
+                color: c,
+                weight: 1.5,
+                opacity: 0.7,
+                fillColor: c,
+                fillOpacity: 0.22
+              }).addTo(overlayGroup);
+            }
+            const batTxt = (p.batteryPct >= 0 && p.batteryPct <= 100) ? ` • 🔋${p.batteryPct}%` : '';
+            const hrTxt = Number(p.heartRate) > 0 ? ` • ❤${Number(p.heartRate)}` : '';
+            const mk = L.circleMarker([p.lat, p.lng], { radius: isSelf ? 9 : 7, color: '#fff', weight: 2, fillColor: c, fillOpacity: 0.95 })
+              .bindTooltip(`${esc(p.callsign)} [${tr(esc(p.status))}] K:${Number(p.kills) || 0}${batTxt}${hrTxt}`).addTo(overlayGroup);
+            if (!isSelf && advanced) mk.on('click', () => setBloodhound(p.id));
+          });
+
+          renderSos();
+
+          const squad = document.getElementById('squadListBody');
+          squad.innerHTML = players.map(p => {
+            const me = p.id === selfState.id;
+            const dist = !me && hasFix(p) && hasFix(selfState) ? ` • ${Math.round(distMeters(selfState.lat, selfState.lng, p.lat, p.lng))}m` : '';
+            const bat = (p.batteryPct >= 0 && p.batteryPct <= 100) ? ` • 🔋${Number(p.batteryPct)}%` : '';
+            // Heart rate and watch battery come from Wear OS watches.
+            const vit = (Number(p.heartRate) > 0 ? ` • ❤${Number(p.heartRate)}` : '') +
+              (typeof p.watchBatteryPct === 'number' && p.watchBatteryPct >= 0 ? ` • ⌚${p.watchBatteryPct}%` : '');
+            const track = advanced && !me && hasFix(p) ? `<button class="chip" data-track="${esc(p.id)}">${tr('🎯 TRACK')}</button>` : '';
+            return `<div class="list-item"><strong>${esc(p.callsign)}${me ? tr(' (YOU)') : ''} [${esc(p.team)}]</strong><span>${tr(esc(p.status))}${dist}${bat}${vit}</span>${track}</div>`;
+          }).join('');
+          squad.onclick = (e) => {
+            const id = e.target.dataset.track;
+            if (!id) return;
+            closeModal();
+            if (bloodhoundTargetId !== id) setBloodhound(id);
+          };
+
+          const ranked = [...players].sort((a, b) => (b.kills || 0) - (a.kills || 0));
+          document.getElementById('statsRankingBody').innerHTML = ranked.map(p => {
+            const kills = Number(p.kills) || 0;
+            const deaths = Number(p.deaths) || 0;
+            const kd = deaths ? (kills / deaths).toFixed(1) : `${kills}.0`;
+            return `<div class="list-item"><strong>${esc(p.callsign)} [${esc(p.team)}]</strong><span style="color:#84cc16">K:${kills} D:${deaths} (K/D ${esc(kd)})</span></div>`;
+          }).join('');
+          renderCareer();
+          syncStateToLora();
+        }
+
+    // ================= NATIVE iOS PARITY: LORA BLE, BT RADAR, OFFLINE CACHE, MESH VOICE & CAREER =================
+    function postIosBridge(payload) {
+      try {
+        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.loganBridge) {
+          window.webkit.messageHandlers.loganBridge.postMessage(payload);
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    // 1. Offline Mesh Voice (MultipeerConnectivity iPhone-to-iPhone, 6 hops, SHA-256 roomTag)
+    let meshPeersCount = 0;
+    function updateMeshVoiceLabel() {
+      const el = document.getElementById('meshVoiceInfo');
+      if (!el) return;
+      el.textContent = tr('📶 OFFLINE VOICE: %s phones near · always on', meshPeersCount);
+      el.style.color = meshPeersCount > 0 ? 'var(--green)' : '#8C9484';
+    }
+    window.__ltMeshPeers = function(n) {
+      const prev = meshPeersCount;
+      meshPeersCount = Number(n) || 0;
+      updateMeshVoiceLabel();
+      if (meshPeersCount > prev) {
+        showToast(tr('📶 OFFLINE VOICE: %s phones near · always on', meshPeersCount));
+      }
+    };
+    function sendVoiceOverMesh(note, b64, mime) {
+      if (meshPeersCount <= 0) {
+        postIosBridge({ type: 'meshSendVoice', note, audioB64: b64, mime, room: cfg.roomCode, code: localStorage.getItem('lt_code') || '' });
+        return false;
+      }
+      return postIosBridge({ type: 'meshSendVoice', note, audioB64: b64, mime, room: cfg.roomCode, code: localStorage.getItem('lt_code') || '' });
+    }
+    async function playRawBase64Audio(b64, mime) {
+      const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+      try {
+        unlockAudio();
+        if (!audioCtx) throw new Error('no audio');
+        const buf = await audioCtx.decodeAudioData(bytes.buffer.slice(0));
+        await new Promise(done => {
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          src.connect(audioCtx.destination);
+          src.onended = done;
+          src.start();
+        });
+      } catch {
+        const url = URL.createObjectURL(new Blob([bytes], { type: mime || 'audio/mp4' }));
+        await new Promise(done => {
+          const el = new Audio(url);
+          el.onended = el.onerror = () => { URL.revokeObjectURL(url); done(); };
+          el.play().catch(done);
+        });
+      }
+    }
+    window.__ltMeshVoiceIn = function(note, b64, mime) {
+      if (!note || !note.id || note.authorId === selfState.id || note.team !== selfState.team) return;
+      if (voiceHeard.has(note.id)) return;
+      voiceHeard.add(note.id);
+      showToast(`🎙 ${note.authorCallsign}`);
+      voiceQueue = voiceQueue.then(() => playRawBase64Audio(b64, mime)).catch(() => {});
+    };
+
+    // 2. Bluetooth Proximity Radar (📶 BT)
+    let btScanning = false;
+    let btSignals = [];
+    let btIgnoredCount = 0;
+    function toggleBtRadar() {
+      postIosBridge({ type: 'btRadarToggle' });
+    }
+    function calibrateBtSquad() {
+      postIosBridge({ type: 'btRadarIgnoreSquad' });
+    }
+    function clearBtIgnored() {
+      postIosBridge({ type: 'btRadarClearIgnored' });
+    }
+    function renderBtRadar() {
+      const btn = document.getElementById('btnBtRadar');
+      if (btn) {
+        btn.textContent = btScanning ? tr('📶 BT %s', btSignals.length) : tr('📶 BT');
+        btn.style.borderColor = btScanning ? 'var(--green)' : '';
+        btn.style.color = btScanning ? 'var(--green)' : '';
+      }
+      const badge = document.getElementById('btBadge');
+      if (badge) {
+        if (btScanning) {
+          if (btSignals.length > 0) {
+            const nearest = Math.round(btSignals[0].meters || 1);
+            badge.textContent = `⚠ BT: ${btSignals.length} (~${nearest}m)`;
+            badge.style.borderColor = '#d97706';
+            badge.style.color = '#fde68a';
+          } else {
+            badge.textContent = tr('● BT: CLEAR');
+            badge.style.borderColor = '#84cc16';
+            badge.style.color = '#d9f99d';
+          }
+          badge.classList.add('show');
+        } else {
+          badge.classList.remove('show');
+        }
+      }
+      const info = document.getElementById('btIgnoredInfo');
+      if (info) info.textContent = tr('Ignored devices: %s', btIgnoredCount);
+    }
+    window.__ltBtRadarUpdate = function(scanning, signals, ignoredCount, toastKey, toastVal) {
+      btScanning = !!scanning;
+      btSignals = Array.isArray(signals) ? signals : [];
+      btIgnoredCount = Number(ignoredCount) || 0;
+      renderBtRadar();
+      if (toastKey) showToast(toastVal !== undefined ? tr(toastKey, toastVal) : tr(toastKey));
+    };
+
+    // 3. LoRa BLE Radio Bridge (AIRSOFT-W DIY ESP32-S3 868 MHz + Meshtastic Protobuf)
+    let loraState = 'DISCONNECTED';
+    let loraDeviceName = '';
+    const loraPlayers = {};
+    const loraPings = {};
+
+    function openLoraModal() {
+      renderLoraUi();
+      document.getElementById('loraModal').classList.add('open');
+    }
+    function closeLoraModal() {
+      document.getElementById('loraModal').classList.remove('open');
+    }
+    function toggleLoraBle() {
+      postIosBridge({ type: 'loraToggle' });
+    }
+    function renderLoraUi() {
+      const btn = document.getElementById('btnLora');
+      if (btn) {
+        btn.textContent = loraState === 'CONNECTED' ? '📡 LORA ✓' : loraState === 'SCANNING' || loraState === 'CONNECTING' ? '📡 LORA…' : tr('📡 LORA');
+        btn.style.borderColor = loraState === 'CONNECTED' ? 'var(--green)' : '';
+        btn.style.color = loraState === 'CONNECTED' ? 'var(--green)' : '';
+      }
+      const badge = document.getElementById('loraBadge');
+      if (badge) {
+        if (loraState === 'CONNECTED') {
+          badge.textContent = `📡 ${loraDeviceName || 'LORA'}`;
+          badge.classList.add('show');
+        } else {
+          badge.classList.remove('show');
+        }
+      }
+      const st = document.getElementById('loraStatusLine');
+      if (st) {
+        st.textContent = loraState === 'CONNECTED' ? tr('CONNECTED: %s', loraDeviceName || 'LORA')
+          : loraState === 'SCANNING' ? tr('SEARCHING...')
+          : loraState === 'CONNECTING' ? tr('CONNECTING TO %s...', loraDeviceName || 'LORA')
+          : tr('NOT CONNECTED');
+        st.style.color = loraState === 'CONNECTED' ? 'var(--green)' : '#8C9484';
+      }
+      const d1 = document.getElementById('loraDesc1');
+      if (d1) {
+        d1.textContent = tr('CONNECTION: Bluetooth Low Energy only. No USB, no Wi-Fi.');
+        document.getElementById('loraDesc2').textContent = tr('✔ AIRSOFT-W (DIY LoRa watch, ESP32-S3 868 MHz): full squad GPS, status, battery, pings and SOS without internet.');
+        document.getElementById('loraDesc3').textContent = tr('✔ Meshtastic (Heltec, T-Beam, T1000-E, RAK): Protobuf position, callsign and battery sync over BLE.');
+        document.getElementById('loraDesc4').textContent = tr('HOW: turn on Bluetooth, power your LoRa radio next to the iPhone and tap CONNECT. No pairing in iOS Settings.');
+      }
+      const tb = document.getElementById('btnLoraToggle');
+      if (tb) {
+        tb.textContent = loraState === 'DISCONNECTED' ? tr('CONNECT') : loraState === 'CONNECTED' ? tr('DISCONNECT') : tr('STOP');
+      }
+    }
+    window.__ltLoraState = function(state, deviceName) {
+      loraState = state || 'DISCONNECTED';
+      loraDeviceName = deviceName || '';
+      renderLoraUi();
+      if (loraState === 'CONNECTED') {
+        showToast(tr('CONNECTED: %s', loraDeviceName || 'LORA'));
+        syncStateToLora();
+      }
+    };
+    window.__ltLoraPlayer = function(p) {
+      if (!p || !p.id) return;
+      const now = Date.now();
+      const entry = {
+        id: p.id,
+        callsign: p.callsign || 'LORA',
+        team: selfState.team,
+        lat: Number(p.lat) || 0,
+        lng: Number(p.lng) || 0,
+        accuracyMeters: 5,
+        headingDeg: Number(p.headingDeg) || 0,
+        status: p.status || 'ALIVE',
+        kills: 0,
+        deaths: 0,
+        batteryPct: typeof p.batteryPct === 'number' ? p.batteryPct : -1,
+        lastUpdatedMs: now
+      };
+      loraPlayers[entry.id] = entry;
+      roomData.players[entry.id] = entry;
+      renderUI();
+    };
+    window.__ltLoraPing = function(p) {
+      if (!p) return;
+      const now = Date.now();
+      const id = 'lp_' + now.toString(36) + Math.random().toString(36).slice(2, 5);
+      const ping = {
+        id,
+        type: p.type || 'ENEMY',
+        authorCallsign: p.author || 'LORA',
+        authorId: 'lora_peer',
+        team: selfState.team,
+        lat: Number(p.lat) || 0,
+        lng: Number(p.lng) || 0,
+        facingDeg: p.facingDeg != null ? Number(p.facingDeg) : null,
+        createdAtMs: now,
+        expiresAtMs: now + 180000
+      };
+      loraPings[id] = ping;
+      roomData.pings[id] = ping;
+      showToast(`📡 ${ping.authorCallsign}: ${tr(ping.type)}`);
+      renderUI();
+    };
+    window.__ltLoraAction = function(action, arg) {
+      if (action === 'HIT') setStatus('HIT');
+      else if (action === 'ALIVE') setStatus('ALIVE');
+      else if (action === 'MED' || action === 'MEDIC') setStatus('MEDIC');
+      else if (action === 'KILL') recordKill();
+      else if (action === 'CONTACT') sendPing('ENEMY', null, null, arg != null ? Number(arg) : null, true);
+      else if (action === 'SOS') sendSos();
+      else if (action === 'SOS_CANCEL') cancelSos();
+    };
+
+    // Keep LoRa teammates & pings alive across online Firebase polls for 90s
+    const _origPollRoom = pollRoom;
+    pollRoom = async function() {
+      await _origPollRoom();
+      const now = Date.now();
+      Object.keys(loraPlayers).forEach(id => {
+        if (now - loraPlayers[id].lastUpdatedMs < 90000) roomData.players[id] = loraPlayers[id];
+        else delete loraPlayers[id];
+      });
+      Object.keys(loraPings).forEach(id => {
+        if (loraPings[id].expiresAtMs > now) roomData.pings[id] = loraPings[id];
+        else delete loraPings[id];
+      });
+    };
+
+    let lastLoraSyncMs = 0;
+    function syncStateToLora() {
+      if (loraState !== 'CONNECTED') return;
+      const now = Date.now();
+      if (now - lastLoraSyncMs < 1500) return;
+      lastLoraSyncMs = now;
+      const mates = Object.values(roomData.players)
+        .filter(p => p.id !== selfState.id && !String(p.id).startsWith('lora_') && hasFix(p))
+        .slice(0, 6)
+        .map(p => ({ callsign: p.callsign, lat: p.lat, lng: p.lng, headingDeg: p.headingDeg || 0, status: p.status || 'ALIVE' }));
+      const pings = Object.values(roomData.pings)
+        .filter(p => p.type !== 'SOS' && p.expiresAtMs > now && hasFix(p))
+        .slice(0, 6)
+        .map(p => ({ id: p.id, authorCallsign: p.authorCallsign, type: p.type, lat: p.lat, lng: p.lng, facingDeg: p.facingDeg ?? -1, expiresAtMs: p.expiresAtMs }));
+      const sos = activeSos()[0] || null;
+      postIosBridge({
+        type: 'loraSync',
+        lat: selfState.lat,
+        lng: selfState.lng,
+        headingDeg: selfState.headingDeg || 0,
+        status: selfState.status || 'ALIVE',
+        kills: selfState.kills || 0,
+        deaths: selfState.deaths || 0,
+        matchEndsAtMs: roomData.meta?.matchEndsAtMs || 0,
+        sosActive: !!sos,
+        sosAuthor: sos ? sos.authorCallsign : '',
+        sosLat: sos ? sos.lat : 0,
+        sosLng: sos ? sos.lng : 0,
+        teammates: mates,
+        pings
+      });
+    }
+
+    // 4. Offline Map Tile Cache (SAT + TOPO saved permanently to iPhone disk)
+    function cacheOfflineMap() {
+      const c = map.getCenter();
+      showToast(tr('📥 Caching offline map (%s/%s)...', 0, '...'));
+      postIosBridge({ type: 'cacheMap', lat: c.lat, lng: c.lng });
+    }
+    window.__ltCacheProgress = function(done, total, finished) {
+      if (finished) {
+        showToast(tr('✓ Offline map saved (%s tiles: SAT + TOPO)', done));
+      } else {
+        showToast(tr('📥 Caching offline map (%s/%s)...', done, total));
+      }
+    };
+
+    // 5. Career Profile & Match History (same as Android TacticalConfigModal.kt)
+    function loadCareer() {
+      try {
+        const d = JSON.parse(localStorage.getItem('lt_career') || '{}');
+        return {
+          games: Number(d.games) || 0,
+          kills: Number(d.kills) || 0,
+          deaths: Number(d.deaths) || 0,
+          history: Array.isArray(d.history) ? d.history : []
+        };
+      } catch {
+        return { games: 0, kills: 0, deaths: 0, history: [] };
+      }
+    }
+    function saveMatchToCareer() {
+      const c = loadCareer();
+      c.games += 1;
+      c.kills += Number(selfState.kills) || 0;
+      c.deaths += Number(selfState.deaths) || 0;
+      c.history.unshift({ room: cfg.roomCode, kills: Number(selfState.kills) || 0, deaths: Number(selfState.deaths) || 0, ts: Date.now() });
+      c.history = c.history.slice(0, 10);
+      localStorage.setItem('lt_career', JSON.stringify(c));
+      showToast(tr('Match saved! Career: %sK / %sD', c.kills, c.deaths));
+      renderCareer();
+      openSummary();
+    }
+    function renderCareer() {
+      const title = document.getElementById('careerTitle');
+      const boxes = document.getElementById('careerBoxes');
+      const hist = document.getElementById('careerHistoryBody');
+      if (!title || !boxes || !hist) return;
+      const c = loadCareer();
+      title.textContent = tr('CAREER PROFILE — %s', cfg.callsign);
+      const kd = c.deaths > 0 ? (c.kills / c.deaths).toFixed(1) : `${c.kills}.0`;
+      const box = (lbl, val, col) => `<div style="flex:1;background:#0A0D09;border:1px solid #4A5C3B;border-radius:5px;padding:6px 4px;text-align:center;"><div style="font-size:9px;color:#8C9484;">${esc(lbl)}</div><div style="font-size:14px;font-weight:900;color:${col};">${esc(val)}</div></div>`;
+      boxes.innerHTML = box(tr('GAMES'), c.games, '#E2D5B5') + box(tr('KILLS'), c.kills, '#84CC16') + box(tr('DEATHS'), c.deaths, '#DC2626') + box('K/D', kd, '#C8844A');
+      if (!c.history.length) {
+        hist.innerHTML = `<div style="font-size:10px;color:#8C9484;">${esc(tr('No matches saved yet.'))}</div>`;
+      } else {
+        hist.innerHTML = c.history.slice(0, 5).map(m =>
+          `<div class="list-item"><strong>${esc(tr('ROOM %s', m.room))}</strong><span style="color:#C8844A;font-weight:900;">K:${Number(m.kills)||0} / D:${Number(m.deaths)||0}</span></div>`
+        ).join('');
+      }
+    }
+
+    updateMeshVoiceLabel();
+    renderBtRadar();
+    renderLoraUi();
+    renderCareer();
+    const iosHelpEl = document.getElementById('iosInviteHelp');
+    if (iosHelpEl) iosHelpEl.textContent = tr('Enter the Apple ID / iCloud email of an iPhone teammate to send them a TestFlight beta invitation.');
+
+    async function submitIosTesterEmail() {
+      const nameEl = document.getElementById('inIosName');
+      const emailEl = document.getElementById('inIosEmail');
+      const stEl = document.getElementById('iosInviteStatus');
+      const email = (emailEl.value || '').trim().toLowerCase();
+      const name = (nameEl.value || '').trim() || 'Operator';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        stEl.style.color = '#f87171';
+        stEl.textContent = tr('Enter a valid email');
+        return;
+      }
+      const id = 'inv_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const ok = await fbPut(id, { id, name, email, requestedBy: cfg.callsign, createdAtMs: Date.now(), status: 'PENDING' }, '~ios_invites');
+      if (ok) {
+        stEl.style.color = '#84CC16';
+        stEl.textContent = tr('✓ Request registered for %s! Check email shortly for the Apple TestFlight invite.', email);
+        emailEl.value = '';
+        nameEl.value = '';
+      } else {
+        stEl.style.color = '#f87171';
+        stEl.textContent = tr('NOT SENT: NO NETWORK');
+      }
+    }
+  </script>
+</body>
+
+</html>

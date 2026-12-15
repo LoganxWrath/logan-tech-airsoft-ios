@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       marketing_version:
-        description: "App version shown in TestFlight (e.g. 1.8.1)"
+        description: "App version shown in TestFlight (e.g. 1.9.0)"
         required: false
-        default: "1.8.1"
+        default: "1.9.0"
 
 jobs:
   testflight:
@@ -106,9 +106,9 @@ jobs:
       - name: Archive & Export Signed IPA
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          VER: ${{ inputs.marketing_version || '1.8.1' }}
+          VER: ${{ inputs.marketing_version || '1.9.0' }}
         run: |
-          BUILD_NUM=$(( 12 + ${{ github.run_number }} ))
+          BUILD_NUM=$(( 20 + ${{ github.run_number }} ))
 
           xcodebuild archive \
             -project LoganTechAirsoft.xcodeproj \
