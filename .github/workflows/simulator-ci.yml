@@ -1,0 +1,95 @@
+name: iOS Simulator Build & Screenshots
+
+on:
+  workflow_dispatch:
+
+jobs:
+  simulator:
+    name: Build & Test on iPhone Simulator (No Signing)
+    runs-on: macos-15
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure XcodeGen is available
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+          xcodebuild -version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Compile for iOS Simulator (unsigned)
+        run: |
+          xcodebuild \
+            -project LoganTechAirsoft.xcodeproj \
+            -scheme LoganTechAirsoft \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Boot iPhone Simulator & capture BASE + ADVANCED screenshots
+        run: |
+          APP_PATH="build/Build/Products/Release-iphonesimulator/LoganTechAirsoft.app"
+          test -d "$APP_PATH"
+          mkdir -p artifacts
+
+          # Pick an available iPhone simulator device (prefers iPhone 16 / 15 Pro)
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          data = json.load(sys.stdin)['devices']
+          candidates = []
+          for runtime, devs in data.items():
+              if 'iOS' not in runtime:
+                  continue
+              for d in devs:
+                  if d.get('isAvailable') and 'iPhone' in d.get('name', '') and 'SE' not in d.get('name', ''):
+                      candidates.append((runtime, d['name'], d['udid']))
+          candidates.sort(reverse=True)
+          print(candidates[0][2] if candidates else '')
+          ")
+          if [ -z "$UDID" ]; then
+            echo "No iPhone simulator found" && exit 1
+          fi
+          echo "Using Simulator UDID: $UDID"
+
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+
+          xcrun simctl install "$UDID" "$APP_PATH"
+          xcrun simctl privacy "$UDID" grant location com.atisoft.airsofttac || true
+          xcrun simctl privacy "$UDID" grant microphone com.atisoft.airsofttac || true
+
+          # Public park in Lisbon (Parque Eduardo VII) — never a real user location
+          xcrun simctl location "$UDID" set 38.7283,-9.1530
+
+          # 1. BASE mode screenshot (CI safe mode: lt_fb=https://ci.invalid, never touches real Firebase)
+          xcrun simctl launch "$UDID" com.atisoft.airsofttac --ci-test
+          sleep 8
+          xcrun simctl io "$UDID" screenshot artifacts/iphone-base.png
+          xcrun simctl terminate "$UDID" com.atisoft.airsofttac || true
+
+          # 2. ADVANCED mode screenshot
+          xcrun simctl launch "$UDID" com.atisoft.airsofttac --ci-test --ci-adv
+          sleep 7
+          xcrun simctl io "$UDID" screenshot artifacts/iphone-advanced.png
+          xcrun simctl terminate "$UDID" com.atisoft.airsofttac || true
+
+          xcrun simctl shutdown "$UDID" || true
+
+      - name: Upload Simulator Screenshots & App Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-simulator-screenshots
+          path: artifacts/*.png
+          retention-days: 14

@@ -1,0 +1,60 @@
+name: LoganTechAirsoft
+options:
+  bundleIdPrefix: com.atisoft
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    MARKETING_VERSION: "1.8.1"
+    CURRENT_PROJECT_VERSION: "12"
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1"
+    INFOPLIST_KEY_CFBundleDisplayName: "Logan Airsoft"
+    ASSETCATALOG_COMPILER_APPICON_NAME: "AppIcon"
+
+targets:
+  LoganTechAirsoft:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: Sources
+      - path: Resources/Assets.xcassets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.atisoft.airsofttac
+        PRODUCT_NAME: LoganTechAirsoft
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_BITCODE: NO
+    info:
+      path: Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Logan Airsoft
+        CFBundleName: LoganTechAirsoft
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UIRequiresFullScreen: true
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIViewControllerBasedStatusBarAppearance: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UILaunchScreen:
+          UIColorName: ""
+          UIImageName: ""
+        UIBackgroundModes:
+          - location
+          - audio
+        NSLocationWhenInUseUsageDescription: "Logan Tech Airsoft uses your GPS position to show you and your squad live on the tactical map."
+        NSLocationAlwaysAndWhenInUseUsageDescription: "Logan Tech Airsoft keeps updating your squad GPS position and SOS status while your iPhone screen is off in your pouch."
+        NSMicrophoneUsageDescription: "Logan Tech Airsoft uses the microphone when you hold the PTT button to talk to your squad."
+        NSMotionUsageDescription: "Logan Tech Airsoft uses motion and compass sensors for heading direction and fall/man-down safety alerts."
+        NSBluetoothAlwaysUsageDescription: "Logan Tech Airsoft uses Bluetooth for tactical radar and LoRa accessories."
+        NSLocalNetworkUsageDescription: "Logan Tech Airsoft uses the local network for squad tactical sync."
+        WKAppBoundDomains: []
