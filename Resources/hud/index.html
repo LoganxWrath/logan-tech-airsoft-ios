@@ -3890,7 +3890,21 @@
     function clearBtIgnored() {
       postIosBridge({ type: 'btRadarClearIgnored' });
     }
+    // Distance rings around us, like the Android app (Bluetooth gives no direction).
+    let btRings = null;
+    function drawBtRings() {
+      if (!btRings) btRings = L.layerGroup().addTo(map);
+      btRings.clearLayers();
+      if (!btScanning || !hasFix(selfState)) return;
+      btSignals.slice(0, 4).forEach(sig => {
+        const m = Number(sig.meters);
+        if (!(m > 0)) return;
+        const c = m < 8 ? '#dc2626' : m <= 20 ? '#d97706' : '#facc15';
+        L.circle([selfState.lat, selfState.lng], { radius: m, color: c, weight: 2, fillColor: c, fillOpacity: 0.09, interactive: false }).addTo(btRings);
+      });
+    }
     function renderBtRadar() {
+      drawBtRings();
       const btn = document.getElementById('btnBtRadar');
       if (btn) {
         btn.textContent = btScanning ? tr('📶 BT %s', btSignals.length) : tr('📶 BT');
