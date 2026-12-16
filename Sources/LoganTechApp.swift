@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         LocalBundleServer.shared.ensureRunning()
         configureAudioSession()
         configureNotifications()
+        requestMicrophoneEarly()
 
         LocationAndSensorBridge.shared.start()
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
@@ -57,6 +58,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         } catch {
             try? session.setCategory(.playback, options: [.mixWithOthers])
             try? session.setActive(true)
+        }
+    }
+
+    /// Asks for the microphone at start, so the first HOLD TO TALK is not lost to the iOS question.
+    private func requestMicrophoneEarly() {
+        guard !RuntimeConfig.isCIMode else { return }
+        if #available(iOS 17.0, *) {
+            AVAudioApplication.requestRecordPermission { _ in }
+        } else {
+            AVAudioSession.sharedInstance().requestRecordPermission { _ in }
         }
     }
 

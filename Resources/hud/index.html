@@ -1282,7 +1282,10 @@
 
       <!-- TAB: COLEGAS -->
       <div id="tab-squad" style="display:none;">
-        <div class="sec-lbl">OPERATORS ONLINE IN THE ROOM</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div class="sec-lbl">OPERATORS ONLINE IN THE ROOM</div>
+          <button class="chip" id="btnTeamFilter" onclick="toggleTeamFilter()"></button>
+        </div>
         <div id="squadListBody"></div>
       </div>
 
@@ -1498,6 +1501,8 @@
       'FLANK L': ['FLANCO E', 'FLANK L', 'FLANC G'],
       'FLANK R': ['FLANCO D', 'FLANK R', 'FLANC D'],
       'COVER': ['COBERTURA', 'DEKKING', 'COUVREZ'],
+      'FILTER: %s ONLY': ['FILTRO: SÓ %s', 'FILTER: ALLEEN %s', 'FILTRE : %s SEUL'],
+      'FILTER: ALL TEAMS': ['FILTRO: TODAS AS EQUIPAS', 'FILTER: ALLE TEAMS', 'FILTRE : TOUS LES CAMPS'],
       'OPERATORS ONLINE IN THE ROOM': ['OPERADORES ONLINE NA SALA', 'SPELERS ONLINE IN DE KAMER', 'JOUEURS EN LIGNE DANS LE SALON'],
       'ROOM K/D RANKING': ['RANKING K/D DA SALA', 'K/D-RANGLIJST VAN DE KAMER', 'CLASSEMENT K/D DU SALON'],
       'MARK / DELETE ON MAP': ['MARCAR / APAGAR NO MAPA', 'MARKEREN / WISSEN OP KAART', 'MARQUER / EFFACER SUR LA CARTE'],
@@ -1956,6 +1961,7 @@
       };
       el.addEventListener('pointerdown', (e) => {
         e.preventDefault();
+        try { el.setPointerCapture(e.pointerId); } catch { }
         unlockAudio();
         el.classList.add('holding');
         timer = setTimeout(() => { stop(); onConfirm(); }, 3000);
@@ -1972,16 +1978,33 @@
     const silencedSos = new Set();
     const alarmedSos = new Set();
     let audioCtx = null;
+    // iPhone mutes Web Audio with the silent switch unless the page asks for 'playback'.
+    // While recording it needs 'play-and-record'. Browsers without this setting ignore it.
+    function setAudioMode(recording) {
+      try { if (navigator.audioSession) navigator.audioSession.type = recording ? 'play-and-record' : 'playback'; } catch { }
+    }
+    setAudioMode(false);
     let alarmTimer = null;
 
     // Safari only plays sound after a touch, so the first touch arms the siren.
     function unlockAudio() {
       try {
         audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (audioCtx.state !== 'running') audioCtx.resume().catch(() => { });
       } catch { }
     }
     window.addEventListener('pointerdown', unlockAudio);
+
+    // Incoming voice must play without a tap. A sleeping audio context would hold the message
+    // until the next touch, so give up on it quickly and let the <audio> element play instead.
+    async function audioReady() {
+      unlockAudio();
+      if (!audioCtx) return false;
+      if (audioCtx.state !== 'running') {
+        await Promise.race([audioCtx.resume().catch(() => { }), new Promise(r => setTimeout(r, 400))]);
+      }
+      return audioCtx.state === 'running';
+    }
 
     function beep() {
       if (navigator.vibrate) navigator.vibrate([700, 200, 700]);
@@ -2707,6 +2730,20 @@
       await fbPut(`players/${selfState.id}`, selfState);
     }
 
+    // Like the Android app (SQUAD → FILTER): optionally show only my own team on the map and in the list.
+    let sameTeamOnly = localStorage.getItem('lt_filter') === '1';
+    function teamFilter(players) {
+      if (!sameTeamOnly) return players;
+      return Object.fromEntries(Object.entries(players).filter(([id, p]) => id === selfState.id || (p && p.team === selfState.team)));
+    }
+    function toggleTeamFilter() {
+      sameTeamOnly = !sameTeamOnly;
+      localStorage.setItem('lt_filter', sameTeamOnly ? '1' : '0');
+      roomData.players = teamFilter(roomData.players);
+      renderUI();
+      pollRoom();
+    }
+
     async function pollRoom() {
       try {
         const res = await fbFetch(`${cfg.fbUrl}/rooms/${cfg.roomCode}.json`);
@@ -2715,7 +2752,7 @@
         document.getElementById('netSub').textContent = '● ONLINE FIREBASE';
         if (data) {
           roomData = {
-            players: data.players || {},
+            players: teamFilter(data.players || {}),
             pings: data.pings || {},
             kills: data.kills || {},
             deaths: data.deaths || {},
@@ -3175,14 +3212,21 @@
       if (rec || recWanted) return;
       recWanted = true;
       if (!navigator.mediaDevices || !window.MediaRecorder) { recWanted = false; return showToast(tr('Microphone not available')); }
+      setAudioMode(true);
       try {
         recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch {
         recWanted = false;
+        setAudioMode(false);
         return showToast(tr('No microphone permission'));
       }
-      // Let go before the microphone was ready: nothing to send.
-      if (!recWanted) { recStream.getTracks().forEach(t => t.stop()); recStream = null; return; }
+      // Let go before the microphone was ready: nothing to send, and say so.
+      if (!recWanted) {
+        recStream.getTracks().forEach(t => t.stop());
+        recStream = null;
+        setAudioMode(false);
+        return showToast(tr('Too short: hold while you talk'));
+      }
       const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(m => MediaRecorder.isTypeSupported(m));
       try {
         rec = new MediaRecorder(recStream, mime ? { mimeType: mime, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 });
@@ -3190,6 +3234,7 @@
         recWanted = false;
         recStream.getTracks().forEach(t => t.stop());
         recStream = null;
+        setAudioMode(false);
         return showToast(tr('Microphone not available'));
       }
       recChunks = [];
@@ -3198,6 +3243,8 @@
       rec.onstop = finishTalk;
       rec.start();
       setTalkLabel(true);
+      // Talk now: a short buzz, as the microphone takes a moment to open on iPhone.
+      if (navigator.vibrate) navigator.vibrate(40);
       recTimer = setTimeout(stopTalk, 10000);
     }
 
@@ -3223,6 +3270,7 @@
       setTalkLabel(false);
       if (recStream) recStream.getTracks().forEach(t => t.stop());
       recStream = null;
+      setAudioMode(false);
       if (durationMs < 700 || !recChunks.length) return showToast(tr('Too short: hold while you talk'));
       const b64 = await blobToBase64(new Blob(recChunks, { type }));
       const now = Date.now();
@@ -3248,7 +3296,12 @@
     }
 
     const talkBtn = document.getElementById('btnTalk');
-    talkBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); startTalk(); });
+    talkBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      // The hold stays on this button even if the finger slides off it.
+      try { talkBtn.setPointerCapture(e.pointerId); } catch { }
+      startTalk();
+    });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => talkBtn.addEventListener(t, stopTalk));
     talkBtn.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -3269,10 +3322,28 @@
       if (!res.ok) return;
       const d = await res.json();
       if (!d || !d.a) return;
-      const bytes = Uint8Array.from(atob(d.a), c => c.charCodeAt(0));
+      await playVoiceBytes(Uint8Array.from(atob(d.a), c => c.charCodeAt(0)), d.m);
+    }
+
+    // Voice plays through an <audio> element first: on iPhone it is heard with the silent switch on
+    // and needs no tap. Web Audio is only the fallback, for a format the element cannot play.
+    async function playVoiceBytes(bytes, mime) {
+      const url = URL.createObjectURL(new Blob([bytes], { type: mime || 'audio/mp4' }));
+      const played = await new Promise(done => {
+        const el = new Audio(url);
+        let started = false;
+        const end = ok => { clearTimeout(guard); done(ok); };
+        // A message is at most 10 s: never let a stuck one hold up the next.
+        const guard = setTimeout(() => done(started), 15000);
+        el.onplaying = () => { started = true; };
+        el.onended = () => end(true);
+        el.onerror = () => end(started);
+        el.play().catch(() => end(false));
+      });
+      URL.revokeObjectURL(url);
+      if (played) return;
       try {
-        unlockAudio();
-        if (!audioCtx) throw new Error('no audio');
+        if (!await audioReady()) return;
         const buf = await audioCtx.decodeAudioData(bytes.buffer.slice(0));
         await new Promise(done => {
           const src = audioCtx.createBufferSource();
@@ -3281,15 +3352,7 @@
           src.onended = done;
           src.start();
         });
-      } catch {
-        // Some browsers cannot decode the other phone's format: let the audio element try.
-        const url = URL.createObjectURL(new Blob([bytes], { type: d.m || 'audio/mp4' }));
-        await new Promise(done => {
-          const el = new Audio(url);
-          el.onended = el.onerror = () => { URL.revokeObjectURL(url); done(); };
-          el.play().catch(done);
-        });
-      }
+      } catch { }
     }
 
     // ================= MATCH SUMMARY: kills and deaths on the map =================
@@ -3784,6 +3847,7 @@
 
       renderSos();
 
+      document.getElementById('btnTeamFilter').textContent = sameTeamOnly ? tr('FILTER: %s ONLY', cfg.team) : tr('FILTER: ALL TEAMS');
       const squad = document.getElementById('squadListBody');
       squad.innerHTML = players.map(p => {
         const me = p.id === selfState.id;
@@ -3848,26 +3912,7 @@
       return postIosBridge({ type: 'meshSendVoice', note, audioB64: b64, mime, room: cfg.roomCode, code: localStorage.getItem('lt_code') || '' });
     }
     async function playRawBase64Audio(b64, mime) {
-      const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-      try {
-        unlockAudio();
-        if (!audioCtx) throw new Error('no audio');
-        const buf = await audioCtx.decodeAudioData(bytes.buffer.slice(0));
-        await new Promise(done => {
-          const src = audioCtx.createBufferSource();
-          src.buffer = buf;
-          src.connect(audioCtx.destination);
-          src.onended = done;
-          src.start();
-        });
-      } catch {
-        const url = URL.createObjectURL(new Blob([bytes], { type: mime || 'audio/mp4' }));
-        await new Promise(done => {
-          const el = new Audio(url);
-          el.onended = el.onerror = () => { URL.revokeObjectURL(url); done(); };
-          el.play().catch(done);
-        });
-      }
+      await playVoiceBytes(Uint8Array.from(atob(b64), c => c.charCodeAt(0)), mime);
     }
     window.__ltMeshVoiceIn = function (note, b64, mime) {
       if (!note || !note.id || note.authorId === selfState.id || note.team !== selfState.team) return;
