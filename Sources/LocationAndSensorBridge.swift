@@ -14,7 +14,6 @@ final class LocationAndSensorBridge: NSObject, CLLocationManagerDelegate {
     private var isInBackground = false
     private var isPowerSaver = false
     private var lastForegroundPushAt: TimeInterval = 0
-    private var lastBackgroundPushAt: TimeInterval = 0
     private var started = false
     private var isStill = false
     private var moveAnchor: CLLocation?
@@ -56,14 +55,7 @@ final class LocationAndSensorBridge: NSObject, CLLocationManagerDelegate {
     func setBackgroundState(_ background: Bool) {
         isInBackground = background
         updateAccuracyMode()
-        if background, let loc = lastLocation {
-            lastBackgroundPushAt = Date().timeIntervalSince1970
-            BackgroundFirebaseSync.shared.pushPlayerLocation(
-                location: loc,
-                headingDeg: lastHeadingDeg,
-                batteryPct: currentBatteryPct()
-            )
-        } else if !background {
+        if !background {
             pushCurrentLocationToWeb()
             pushBatteryToWeb()
         }
@@ -159,17 +151,8 @@ final class LocationAndSensorBridge: NSObject, CLLocationManagerDelegate {
                 updateAccuracyMode()
             }
         }
-        if isInBackground {
-            // In background JS timers pause; send directly to Firebase every ~8 seconds.
-            if now - lastBackgroundPushAt >= 7.5 {
-                lastBackgroundPushAt = now
-                BackgroundFirebaseSync.shared.pushPlayerLocation(
-                    location: loc,
-                    headingDeg: lastHeadingDeg,
-                    batteryPct: currentBatteryPct()
-                )
-            }
-        } else {
+        // Privacy: the position never leaves the phone while the app is in the background.
+        if !isInBackground {
             let minInterval: TimeInterval = isPowerSaver ? 7.5 : 0.8
             if now - lastForegroundPushAt >= minInterval {
                 lastForegroundPushAt = now

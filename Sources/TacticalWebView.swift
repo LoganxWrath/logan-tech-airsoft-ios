@@ -256,7 +256,7 @@ struct TacticalWebViewRepresentable: UIViewRepresentable {
             }
 
             let scheme = (url.scheme ?? "").lowercased()
-            if scheme == "tel" || scheme == "mailto" || scheme == "sms" {
+            if scheme == "tel" || scheme == "mailto" || scheme == "sms" || scheme == "itms-beta" {
                 UIApplication.shared.open(url)
                 decisionHandler(.cancel)
                 return

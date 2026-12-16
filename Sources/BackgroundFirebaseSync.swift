@@ -92,57 +92,6 @@ final class BackgroundFirebaseSync {
         pollTimer = nil
     }
 
-    /// Sends a lightweight PATCH to `rooms/{room}/players/{pid}.json` while the iPhone screen is off.
-    func pushPlayerLocation(location: CLLocation, headingDeg: Double, batteryPct: Int) {
-        queue.async {
-            guard self.isSyncAllowed else { return }
-            let room = self.roomCode
-            let pid = self.playerId
-            let base = self.fbUrl
-
-            self.resolveAuthToken { [weak self] token in
-                guard let self, self.isSyncAllowed else { return }
-                guard let encodedRoom = room.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
-                      let encodedPid = pid.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else { return }
-
-                var urlStr = "\(base)/rooms/\(encodedRoom)/players/\(encodedPid).json"
-                if let token, !token.isEmpty {
-                    urlStr += "?auth=\(token)"
-                }
-                guard let url = URL(string: urlStr) else { return }
-
-                let nowMs = Int64(Date().timeIntervalSince1970 * 1000.0)
-                let resolvedHeading = headingDeg >= 0 ? Int(headingDeg.rounded()) : (location.course >= 0 ? Int(location.course.rounded()) : 0)
-
-                var payload: [String: Any] = [
-                    "lat": location.coordinate.latitude,
-                    "lng": location.coordinate.longitude,
-                    "accuracyMeters": max(location.horizontalAccuracy, 1.0),
-                    "headingDeg": resolvedHeading,
-                    "lastUpdatedMs": nowMs
-                ]
-                if batteryPct >= 0 {
-                    payload["batteryPct"] = batteryPct
-                }
-
-                guard let body = try? JSONSerialization.data(withJSONObject: payload) else { return }
-                var req = URLRequest(url: url)
-                req.httpMethod = "PATCH"
-                req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                req.httpBody = body
-
-                self.urlSession.dataTask(with: req) { _, response, _ in
-                    if let http = response as? HTTPURLResponse, http.statusCode == 401 {
-                        self.queue.async {
-                            self.cachedIdToken = ""
-                            self.tokenExpiresAt = 0
-                        }
-                    }
-                }.resume()
-            }
-        }
-    }
-
     /// Checks `pings` (SOS / ALERT) and `orders` while the iPhone is in the operator's pouch and fires local notifications + vibration.
     private func pollCriticalAlertsInBackground() {
         guard isSyncAllowed else { return }

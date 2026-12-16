@@ -1316,6 +1316,7 @@
           style="text-transform:none;" />
         <button class="mil-btn" style="min-height:42px;" onclick="submitIosTesterEmail()">🍎 JOIN IPHONE TEST</button>
         <div id="iosInviteStatus" style="font-size:11px;color:#84CC16;min-height:16px;"></div>
+        <button class="mil-btn" style="min-height:42px;" onclick="location.href='itms-beta://beta.itunes.apple.com/v1/app/6847686118'">⬆️ UPDATE</button>
       </div>
     </div>
   </div>
@@ -2699,6 +2700,8 @@
     }
 
     async function pushSelf() {
+      // Privacy: nothing with our position is sent while the app is in the background.
+      if (document.visibilityState === 'hidden') return;
       selfState.lastUpdatedMs = Date.now();
       roomData.players[selfState.id] = { ...selfState };
       await fbPut(`players/${selfState.id}`, selfState);
@@ -4053,7 +4056,7 @@
 
     let lastLoraSyncMs = 0;
     function syncStateToLora() {
-      if (loraState !== 'CONNECTED') return;
+      if (loraState !== 'CONNECTED' || document.visibilityState === 'hidden') return;
       const now = Date.now();
       if (now - lastLoraSyncMs < 1500) return;
       lastLoraSyncMs = now;
