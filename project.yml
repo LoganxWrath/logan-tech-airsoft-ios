@@ -57,13 +57,12 @@ targets:
           NSAllowsLocalNetworking: true
         UIBackgroundModes:
           - location
-          - audio
         NSBonjourServices:
           - "_lt-airsoft._tcp"
           - "_lt-airsoft._udp"
         NSLocationWhenInUseUsageDescription: "Logan Tech Airsoft uses your GPS position to show you and your squad live on the tactical map."
-        NSLocationAlwaysUsageDescription: "Logan Tech Airsoft keeps updating your squad GPS position and SOS status while your iPhone screen is off in your pouch."
-        NSLocationAlwaysAndWhenInUseUsageDescription: "Logan Tech Airsoft keeps updating your squad GPS position and SOS status while your iPhone screen is off in your pouch."
+        NSLocationAlwaysUsageDescription: "Logan Tech Airsoft keeps running with the screen off in your pouch so SOS alerts and squad orders still reach you. Your position is only shared with your squad while the app is open."
+        NSLocationAlwaysAndWhenInUseUsageDescription: "Logan Tech Airsoft keeps running with the screen off in your pouch so SOS alerts and squad orders still reach you. Your position is only shared with your squad while the app is open."
         NSMicrophoneUsageDescription: "Logan Tech Airsoft uses the microphone when you hold the PTT button to talk to your squad."
         NSMotionUsageDescription: "Logan Tech Airsoft uses motion and compass sensors for heading direction and fall/man-down safety alerts."
         NSBluetoothAlwaysUsageDescription: "Logan Tech Airsoft uses Bluetooth Low Energy to connect to LoRa tactical radios (AIRSOFT-W / Meshtastic) and the BT proximity radar."
