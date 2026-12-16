@@ -3323,6 +3323,31 @@
 
     applyMode();
     setTalkLabel(false);
+
+    // ================= BATTERY: black screen when idle =================
+    // A minute with no touch and no movement: black and dimmed. One tap brings it back.
+    const IDLE_DARK_MS = 60000;
+    let lastTouchAt = Date.now();
+    const darkScreen = document.createElement('div');
+    darkScreen.style.cssText = 'display:none;position:fixed;inset:0;z-index:100000;background:#000;touch-action:none;';
+    document.body.appendChild(darkScreen);
+    function setDark(on) {
+      if ((darkScreen.style.display === 'block') === on) return;
+      darkScreen.style.display = on ? 'block' : 'none';
+      window.webkit?.messageHandlers?.loganBridge?.postMessage({ type: 'dim', on });
+    }
+    ['pointerdown', 'keydown'].forEach(e => window.addEventListener(e, () => { lastTouchAt = Date.now(); }, true));
+    darkScreen.addEventListener('click', () => { lastTouchAt = Date.now(); setDark(false); });
+    setInterval(() => {
+      // Never hide an emergency or an order waiting for OK.
+      const urgent = manDownAt || ['sosBanner', 'orderBanner'].some(id => {
+        const el = document.getElementById(id);
+        return el && el.offsetParent !== null;
+      });
+      if (urgent) lastTouchAt = Date.now();
+      const now = Date.now();
+      setDark(now - lastTouchAt > IDLE_DARK_MS && now - lastMotionAt > IDLE_DARK_MS);
+    }, 2000);
     renderExtras();
 
     // ================= LONG-PRESS MAP MODAL =================
@@ -3412,10 +3437,10 @@
     }
     function closeModal() { document.getElementById('cfgModal').classList.remove('open'); }
     function switchTab(t) {
-          ['op', 'squad', 'stats', 'iphone'].forEach(x => {
-            document.getElementById('tab-' + x).style.display = (x === t) ? (x === 'op' ? 'grid' : x === 'iphone' ? 'flex' : 'block') : 'none';
-          });
-        }
+      ['op', 'squad', 'stats', 'iphone'].forEach(x => {
+        document.getElementById('tab-' + x).style.display = (x === t) ? (x === 'op' ? 'grid' : x === 'iphone' ? 'flex' : 'block') : 'none';
+      });
+    }
     function pickTeam(t) {
       cfg.team = t;
       ['ALPHA', 'BRAVO', 'CHARLIE'].forEach(x => {
@@ -4149,6 +4174,7 @@
       }
     }
   </script>
+  <script src="extras.js"></script>
 </body>
 
 </html>

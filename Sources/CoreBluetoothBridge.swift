@@ -60,6 +60,7 @@ final class CoreBluetoothBridge: NSObject, CBCentralManagerDelegate, CBPeriphera
     private var ignoredIds = Set<String>()
     private var ignoredNames = Set<String>()
     private var radarPruneTimer: DispatchSourceTimer?
+    private var radarGeneration = 0
     private var pendingActionAfterPowerOn: (() -> Void)?
 
     private override init() {
@@ -117,8 +118,15 @@ final class CoreBluetoothBridge: NSObject, CBCentralManagerDelegate, CBPeriphera
         ensureCentral { [weak self] in
             guard let self else { return }
             self.radarScanning.toggle()
+            self.radarGeneration += 1
             if self.radarScanning {
                 self.startPruneTimerLocked()
+                // Battery: the radar switches itself off after 5 minutes.
+                let generation = self.radarGeneration
+                self.btQueue.asyncAfter(deadline: .now() + 300) { [weak self] in
+                    guard let self, self.radarScanning, generation == self.radarGeneration else { return }
+                    self.toggleBtRadar()
+                }
             } else {
                 self.stopPruneTimerLocked()
                 self.rawSeen.removeAll()

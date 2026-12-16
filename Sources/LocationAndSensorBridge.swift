@@ -16,6 +16,9 @@ final class LocationAndSensorBridge: NSObject, CLLocationManagerDelegate {
     private var lastForegroundPushAt: TimeInterval = 0
     private var lastBackgroundPushAt: TimeInterval = 0
     private var started = false
+    private var isStill = false
+    private var moveAnchor: CLLocation?
+    private var lastMoveAt: TimeInterval = 0
 
     private override init() {
         super.init()
@@ -72,9 +75,9 @@ final class LocationAndSensorBridge: NSObject, CLLocationManagerDelegate {
     }
 
     private func updateAccuracyMode() {
-        if isPowerSaver || isInBackground {
+        if isPowerSaver || isInBackground || isStill {
             manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
-            manager.distanceFilter = 4.0
+            manager.distanceFilter = isStill && !isInBackground ? 8.0 : 4.0
         } else {
             manager.desiredAccuracy = kCLLocationAccuracyBest
             manager.distanceFilter = kCLDistanceFilterNone
@@ -142,6 +145,20 @@ final class LocationAndSensorBridge: NSObject, CLLocationManagerDelegate {
         }
 
         let now = Date().timeIntervalSince1970
+        // Battery: 30 s on the same spot asks the GPS less; 8 m of movement restores it.
+        if let anchor = moveAnchor, loc.distance(from: anchor) < 8.0 {
+            if !isStill && now - lastMoveAt > 30 {
+                isStill = true
+                updateAccuracyMode()
+            }
+        } else {
+            moveAnchor = loc
+            lastMoveAt = now
+            if isStill {
+                isStill = false
+                updateAccuracyMode()
+            }
+        }
         if isInBackground {
             // In background JS timers pause; send directly to Firebase every ~8 seconds.
             if now - lastBackgroundPushAt >= 7.5 {

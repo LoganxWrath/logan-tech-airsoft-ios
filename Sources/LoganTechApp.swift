@@ -31,6 +31,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     ) -> Bool {
         application.isIdleTimerDisabled = true
         UIDevice.current.isBatteryMonitoringEnabled = true
+        // Screen off in the pocket; the app keeps running.
+        UIDevice.current.isProximityMonitoringEnabled = true
 
         LocalBundleServer.shared.ensureRunning()
         configureAudioSession()
@@ -94,10 +96,12 @@ struct LoganTechApp: App {
             switch newPhase {
             case .active:
                 UIApplication.shared.isIdleTimerDisabled = true
+                UIDevice.current.isProximityMonitoringEnabled = true
                 LocalBundleServer.shared.ensureRunning()
                 LocationAndSensorBridge.shared.setBackgroundState(false)
                 BackgroundFirebaseSync.shared.stopBackgroundPolling()
             case .background:
+                UIDevice.current.isProximityMonitoringEnabled = false
                 LocationAndSensorBridge.shared.setBackgroundState(true)
                 BackgroundFirebaseSync.shared.startBackgroundPolling()
             case .inactive:

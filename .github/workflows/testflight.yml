@@ -6,7 +6,7 @@ on:
       marketing_version:
         description: "App version shown in TestFlight (e.g. 1.9.1)"
         required: false
-        default: "1.9.1"
+        default: "1.10.0"
 
 jobs:
   testflight:
@@ -106,7 +106,7 @@ jobs:
       - name: Archive & Export Signed IPA
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          VER: ${{ inputs.marketing_version || '1.9.1' }}
+          VER: ${{ inputs.marketing_version || '1.10.0' }}
         run: |
           BUILD_NUM=$(( 30 + ${{ github.run_number }} ))
 

@@ -55,8 +55,22 @@ final class MultipeerVoiceBridge: NSObject, MCSessionDelegate, MCNearbyServiceAd
 
             let brw = MCNearbyServiceBrowser(peer: self.peerID, serviceType: Self.serviceType)
             brw.delegate = self
-            brw.startBrowsingForPeers()
             self.browser = brw
+            self.searchTurnLocked()
+        }
+    }
+
+    // Battery: always visible to others, but searching only in turns. 20 s on, then 20 s off
+    // while alone, or 100 s off once linked to somebody.
+    private func searchTurnLocked() {
+        browser?.startBrowsingForPeers()
+        queue.asyncAfter(deadline: .now() + 20) { [weak self] in
+            guard let self else { return }
+            self.browser?.stopBrowsingForPeers()
+            let pause: Double = self.session.connectedPeers.isEmpty ? 20 : 100
+            self.queue.asyncAfter(deadline: .now() + pause) { [weak self] in
+                self?.searchTurnLocked()
+            }
         }
     }
 

@@ -298,7 +298,7 @@ const FieldMap = (() => {
   function button(label, onClick, color) {
     const b = el('button', color ? `color:${color}` : '', label);
     b.className = 'mil-btn';
-    b.style.flex = 'none'; // .mil-btn stretches in rows; here they are stacked
+    b.style.flex = 'none'; b.style.background = '#1a2116'; // .mil-btn stretches in rows; here they are stacked
     b.onclick = onClick;
     return b;
   }
@@ -318,6 +318,11 @@ const FieldMap = (() => {
     file.type = 'file';
     file.onchange = () => { if (file.files[0]) { close('fieldMenu'); toast(tr('Reading map file...')); importFile(file.files[0]); } };
     box.append(file, button(tr('📂 IMPORT FILE'), () => file.click(), '#84cc16'));
+    const share = window.FieldMap?.share || FieldMap.share;
+    if (share) {
+      box.append(button(tr('📥 GET TEAM MAP'), () => { close('fieldMenu'); share.fetch(); }, '#84cc16'));
+      if (data) box.append(button(tr('📤 SHARE WITH ROOM'), () => { close('fieldMenu'); share.send(); }, '#84cc16'));
+    }
     if (data) {
       if (image) {
         if (!data.corners) box.append(el('div', 'color:#DC2626;font-size:11px;', tr('Picture not placed yet.')));
@@ -505,6 +510,38 @@ const FieldMap = (() => {
       restore();
     },
     openMenu,
+    hasMap: () => !!data,
+    /** The same format the Android app shares: the map as text plus the picture in base64. */
+    async exportShare(by, at) {
+      if (!data) return null;
+      const body = { by, at, map: JSON.stringify({ name: 'map', ...data }) };
+      if (imageBlob) {
+        body.img = await new Promise(ok => {
+          const reader = new FileReader();
+          reader.onload = () => ok(String(reader.result).split(',')[1]);
+          reader.readAsDataURL(imageBlob);
+        });
+      }
+      return body;
+    },
+    async importShare(shared) {
+      try {
+        const next = JSON.parse(shared.map);
+        delete next.name;
+        let blob = null;
+        let picture = null;
+        if (shared.img) {
+          blob = new Blob([Uint8Array.from(atob(shared.img), c => c.charCodeAt(0))]);
+          picture = await loadImage(blob);
+        }
+        data = { points: [], lines: [], opacity: 0.8, ...next, corners: next.corners || null, visible: true };
+        image = picture;
+        imageBlob = blob;
+        await save();
+        draw();
+        return true;
+      } catch { return false; }
+    },
     /** True while waiting for a tap on the map: other map gestures should stand aside. */
     picking: () => !!(align && align.onGround),
     tap: latlng => { if (align && align.onGround) ground(latlng.lat, latlng.lng); },

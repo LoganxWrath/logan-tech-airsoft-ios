@@ -100,6 +100,7 @@ struct TacticalWebViewRepresentable: UIViewRepresentable {
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+        private var brightnessBeforeDim: CGFloat?
         private let controller: TacticalWebController
 
         init(controller: TacticalWebController) {
@@ -145,7 +146,19 @@ struct TacticalWebViewRepresentable: UIViewRepresentable {
                     playerId: (body["lt_pid"] as? String) ?? ""
                 )
 
-            case "batteryQuery":
+            case "dim":
+            let on = (body["on"] as? Bool) ?? false
+            DispatchQueue.main.async {
+                if on {
+                    if self.brightnessBeforeDim == nil { self.brightnessBeforeDim = UIScreen.main.brightness }
+                    UIScreen.main.brightness = 0.01
+                } else if let previous = self.brightnessBeforeDim {
+                    UIScreen.main.brightness = previous
+                    self.brightnessBeforeDim = nil
+                }
+            }
+
+        case "batteryQuery":
                 LocationAndSensorBridge.shared.pushBatteryToWeb()
 
             case "loraToggle":
