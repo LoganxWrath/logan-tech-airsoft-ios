@@ -121,8 +121,13 @@ final class CoreBluetoothBridge: NSObject, CBCentralManagerDelegate, CBPeriphera
             self.radarGeneration += 1
             if self.radarScanning {
                 self.startPruneTimerLocked()
-                // Battery: the radar switches itself off after 5 minutes.
                 let generation = self.radarGeneration
+                // Squad devices are ignored by themselves, 8 s after the radar starts.
+                self.btQueue.asyncAfter(deadline: .now() + 8) { [weak self] in
+                    guard let self, self.radarScanning, generation == self.radarGeneration else { return }
+                    self.ignoreSquadWithin10m(auto: true)
+                }
+                // Battery: the radar switches itself off after 5 minutes.
                 self.btQueue.asyncAfter(deadline: .now() + 300) { [weak self] in
                     guard let self, self.radarScanning, generation == self.radarGeneration else { return }
                     self.toggleBtRadar()
@@ -136,7 +141,7 @@ final class CoreBluetoothBridge: NSObject, CBCentralManagerDelegate, CBPeriphera
         }
     }
 
-    func ignoreSquadWithin10m() {
+    func ignoreSquadWithin10m(auto: Bool = false) {
         btQueue.async {
             let now = Date().timeIntervalSince1970
             var added = 0
@@ -148,7 +153,11 @@ final class CoreBluetoothBridge: NSObject, CBCentralManagerDelegate, CBPeriphera
                     }
                 }
             }
-            self.publishRadarToWebLocked(toastKey: "Squad calibrated: %s BT devices ignored", toastVal: "\(added)")
+            if auto && added == 0 {
+                self.publishRadarToWebLocked(toastKey: nil, toastVal: nil)
+            } else {
+                self.publishRadarToWebLocked(toastKey: "Squad calibrated: %s BT devices ignored", toastVal: "\(added)")
+            }
         }
     }
 

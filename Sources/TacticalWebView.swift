@@ -171,7 +171,7 @@ struct TacticalWebViewRepresentable: UIViewRepresentable {
                 CoreBluetoothBridge.shared.toggleBtRadar()
 
             case "btRadarIgnoreSquad":
-                CoreBluetoothBridge.shared.ignoreSquadWithin10m()
+                CoreBluetoothBridge.shared.ignoreSquadWithin10m(auto: (body["auto"] as? Bool) == true)
 
             case "btRadarClearIgnored":
                 CoreBluetoothBridge.shared.clearIgnoredSquad()

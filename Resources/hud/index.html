@@ -3932,6 +3932,15 @@
     function calibrateBtSquad() {
       postIosBridge({ type: 'btRadarIgnoreSquad' });
     }
+    // Squad devices are ignored by themselves: the app asks again whenever a teammate is within 5 m
+    // by GPS (at most every 2 minutes). The first calibration is made natively 8 s after the radar starts.
+    let btAutoAt = 0;
+    setInterval(() => {
+      if (!btScanning || !hasFix(selfState) || Date.now() - btAutoAt < 120000) return;
+      const near = Object.values(roomData.players).some(p => p.id !== selfState.id && p.team === selfState.team && hasFix(p)
+        && distMeters(selfState.lat, selfState.lng, p.lat, p.lng) <= 5);
+      if (near) { btAutoAt = Date.now(); postIosBridge({ type: 'btRadarIgnoreSquad', auto: true }); }
+    }, 10000);
     function clearBtIgnored() {
       postIosBridge({ type: 'btRadarClearIgnored' });
     }
